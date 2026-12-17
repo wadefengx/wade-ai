@@ -31,6 +31,23 @@ py $HOME\ai-kb\wade-ai\scripts\wade.py install
 
 **只对某个项目有效的指令**（门禁脚本、测试框架、覆盖率要求）放在那个仓库里，例如 `AGENTS.md` 或 `.github/instructions/*.instructions.md`，并用 `applyTo` 限定文件范围。不要放进用户级入口，否则在其他项目里也会生效。
 
+### 接手已有任务
+
+在准备操作的代码目录运行以下命令。它只读本地信息，显示工作树根目录、分支、完整提交号、是否有改动和候选接力板。不联网、不输出板内正文。普通 `start` 允许有未提交改动，也能在没有 Git 仓库的上层工作区查找接力板。需要 Git 支持 `worktree list --porcelain -z`。
+
+```bash
+python3 ~/ai-kb/wade-ai/scripts/wade.py start
+```
+
+- 评审 PR 时从目标仓库独立取得完整 head SHA，再执行 `python3 ~/ai-kb/wade-ai/scripts/wade.py start --expect "$PR_HEAD_SHA"`。不要用当前目录的 HEAD 给自己作证。核对只针对 Git 可见的本地状态，另查仓库身份、目标分支、忽略文件和运行中的产物。
+- 有明确的外部接力板时加 `--board "/path/to/CONTEXT.md"`，可与 `--expect` 同用。它只确认文件存在，内容、任务和授权仍需核实。
+- 未指定时，`start` 和 `relay` 共用查找逻辑。检查当前与主工作树根目录及各自上层的 `.ai/CONTEXT.md` 和 `CONTEXT.md`。发现一份时 `relay` 报告已有路径，不再建板。多份时列出候选并停止。按用户或项目指针选对文件，别按时间猜。
+- `start` 正常返回 0。候选冲突、指定文件缺失、Git 检查出错，或指定 `--expect` 后提交不匹配、无提交、有本地改动时返回 1。参数有误返回 2。保留现有改动，核实目标后再继续。
+
+换账号时可把这句话发给新助手。〔[SIM-008](memory/sim.md#sim-008)〕
+
+> 先只读通用约定和本项目指令。定位并核对接力板，告诉我当前工作树、任务目标、已确认的决定、仍待确认的问题和上次验证的版本。历史授权不沿用。这次只核对，不改动。
+
 ### 多个 Agent 接力
 
 同一个需求可以先用 Codex 改 header，关掉后用 Copilot 改 nav bar，再交给 OpenCode 或任何别的 harness 改 footer。接力只靠项目里的 `.ai/CONTEXT.md` 和 git。
@@ -66,7 +83,7 @@ mkdir -p .ai/wade-ai && git -C ~/ai-kb/wade-ai archive HEAD | tar -x -C .ai/wade
 | [examples/tags-regression.md](examples/tags-regression.md) | 一个从真实入口验收的脱敏案例 |
 | [templates/CONTEXT.md](templates/CONTEXT.md) | 接力板模板，开头自带接力协议 |
 | [memory/harnesses.md](memory/harnesses.md) | Harness 速查：各工具的入口、一次性调用、隔离方式和坑 |
-| [scripts/](scripts/) | `wade.py`：`install` 接入、`relay` 开接力板、`check` 文档自检；`eval.py` 用真实 harness 做评估；`test_wade.py` 脚本自测 |
+| [scripts/](scripts/) | `wade.py`：`install` 接入、`start` 只读核对、`relay` 开接力板、`check` 文档自检；`eval.py` 用真实 harness 做评估；`test_wade.py` 脚本自测 |
 | [evals/results/](evals/results/) | 评估结果，每次运行一份，含最终接力板和 git log |
 | [archive/](archive/) | 已归档的 [v1](archive/v1-ai-dev-instruction.md)、[Runtime v2](archive/runtime-v2.md) 和当时的[升级记录](archive/2026-08-05-runtime-v2-changelog.md) |
 

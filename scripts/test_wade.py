@@ -71,6 +71,122 @@ class Relay(unittest.TestCase):
         self.assertEqual(exclude.count("/.ai/CONTEXT.md"), 1)
 
 
+class Handoff(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = pathlib.Path(tmp.name).resolve()
+        self.repo = self.root / "工作区" / "site"
+        self.sub = self.repo / "src"
+        self.sub.mkdir(parents=True)
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.name", "test")
+        self.git("config", "user.email", "test@example.invalid")
+        self.git("config", "commit.gpgsign", "false")
+        self.git("commit", "-qm", "initial", "--allow-empty")
+        self.sha = self.git("rev-parse", "HEAD")
+        self.board = self.repo / ".ai" / "CONTEXT.md"
+
+    def git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.repo, encoding="utf-8").strip()
+
+    def cli(self, *args, code=0):
+        result = subprocess.run([sys.executable, str(wade.__file__), *args], cwd=self.sub,
+                                capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(result.returncode, code, result.stdout + result.stderr)
+        self.assertNotIn("Traceback", result.stderr)
+        return result.stdout
+
+    def test_workspace_board_is_found_without_printing_or_writing(self):
+        parent = self.repo.parent / ".ai" / "CONTEXT.md"
+        parent.parent.mkdir()
+        parent.write_text("private content", encoding="utf-8")
+        exclude = self.repo / ".git" / "info" / "exclude"
+        before = ev.read_bytes(exclude)
+        self.assertIn(str(parent), self.cli("relay", "duplicate"))
+        out = self.cli("start", "--expect", self.sha)
+        self.assertIn(str(parent), out)
+        self.assertNotIn("private content", out)
+        self.assertFalse(self.board.parent.exists())
+        self.assertEqual(ev.read_bytes(exclude), before)
+
+    def test_legacy_and_competing_boards(self):
+        legacy = self.repo.parent / "CONTEXT.md"
+        legacy.touch()
+        self.assertIn(str(legacy), self.cli("relay"))
+        self.assertFalse(self.board.exists())
+        local = self.repo / "CONTEXT.md"
+        local.touch()
+        for cmd in ("start", "relay"):
+            out = self.cli(cmd, code=1)
+            self.assertIn(str(local), out)
+            self.assertIn(str(legacy), out)
+            self.assertFalse(self.board.exists())
+
+    def test_explicit_external_board_must_exist_and_stays_private(self):
+        external = self.root / "outside notes.md"
+        self.cli("start", "--board", str(external), code=1)
+        self.assertFalse(external.exists())
+        external.write_text("do not print this", encoding="utf-8")
+        (self.repo.parent / "CONTEXT.md").touch()
+        out = self.cli("start", "--board", str(external), "--expect", self.sha)
+        self.assertIn(str(external), out)
+        self.assertNotIn("do not print this", out)
+        self.assertFalse(self.board.exists())
+
+    def test_main_worktree_parent_and_duplicate_link(self):
+        main = self.root / "main checkout" / "site"
+        main.mkdir(parents=True)
+        parent = main.parent / "CONTEXT.md"
+        parent.touch()
+        listing = f"worktree {main}\0HEAD {self.sha}\0\0worktree {self.repo}\0"
+        with mock.patch.object(wade, "git", side_effect=[str(self.repo), listing]):
+            self.assertEqual(wade.workspace()[2], parent)
+        try:
+            (self.repo / "CONTEXT.md").symlink_to(parent)
+        except OSError:
+            self.skipTest("symlinks unavailable")
+        with mock.patch.object(wade, "git", side_effect=[str(self.repo), listing]):
+            self.assertEqual(wade.workspace()[2].resolve(), parent)
+
+    def test_broken_board_link_never_creates_its_target(self):
+        self.board.parent.mkdir()
+        target = self.root / "missing"
+        try:
+            self.board.symlink_to(target)
+        except OSError:
+            self.skipTest("symlinks unavailable")
+        self.cli("relay", code=1)
+        self.assertTrue(self.board.is_symlink())
+        self.assertFalse(target.exists())
+
+    def test_same_branch_wrong_commit_and_dirty_checkout(self):
+        self.assertIn(self.sha, self.cli("start", "--expect", self.sha))
+        self.git("commit", "-qm", "later", "--allow-empty")
+        out = self.cli("start", "--expect", self.sha, code=1)
+        self.assertIn("main", out)
+        self.assertIn(self.git("rev-parse", "HEAD"), out)
+        self.git("checkout", "-q", "--detach", self.sha)
+        self.assertIn("detached", self.cli("start", "--expect", self.sha))
+        (self.sub / "extra.txt").touch()
+        self.assertIn("dirty", self.cli("start", "--expect", self.sha, code=1))
+        self.git("add", ".")
+        self.assertIn("dirty", self.cli("start", "--expect", self.sha, code=1))
+        self.assertIn("dirty", self.cli("start"))
+        self.assertFalse(self.board.exists())
+
+    def test_workspace_without_git_and_unborn_branch(self):
+        self.sub = self.root
+        self.assertIn("no Git", self.cli("start"))
+        self.cli("start", "--expect", self.sha, code=1)
+        self.cli("start", "--expect", "HEAD", code=2)
+        self.assertFalse((self.root / ".ai").exists())
+        self.sub = self.repo
+        self.git("checkout", "-q", "--orphan", "new")
+        self.assertIn("unborn", self.cli("start"))
+        self.cli("start", "--expect", self.sha, code=1)
+
+
 class Eval(unittest.TestCase):
     def run_eval(self, *argv):
         with contextlib.redirect_stdout(io.StringIO()) as out:

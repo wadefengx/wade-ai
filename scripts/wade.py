@@ -2,10 +2,11 @@
 """wade-ai helper, standard library only (macOS, Linux, Windows).
 
   wade.py install [PATH ...]  link AGENTS.md into user-level instruction entries
+  wade.py start [--expect SHA] [--board PATH]  show checkout and board without writing
   wade.py relay [NAME]        create .ai/CONTEXT.md (relay board) in the current git project
   wade.py check               check docs: relative links, anchors, entry file length
 """
-import os, pathlib, re, subprocess, sys
+import argparse, os, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "AGENTS.md"
@@ -90,31 +91,88 @@ def install(paths):
     return 0
 
 
-def git(*args, cwd=None):
-    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, encoding="utf-8")
-    return r.stdout.strip() if r.returncode == 0 else None
+def git(*args):
+    r = subprocess.run(["git", "--no-optional-locks", *args], capture_output=True, encoding="utf-8",
+                       errors="replace")
+    return r.stdout.rstrip("\n") if r.returncode == 0 else None
+
+
+def workspace(board=None):
+    """Find board candidates without reading their contents or following a broken link."""
+    cwd = pathlib.Path.cwd()
+    root = git("rev-parse", "--show-toplevel")
+    top = pathlib.Path(root).resolve() if root else cwd
+    roots = [top]
+    if root:
+        listing = git("worktree", "list", "--porcelain", "-z")
+        if not listing or not listing.startswith("worktree "):
+            raise ValueError("Cannot identify the main worktree")
+        roots.append(pathlib.Path(listing.split("\0", 1)[0][len("worktree "):]).resolve())
+    elif git("rev-parse", "--git-dir") or any((p / ".git").exists() for p in (cwd, *cwd.parents)):
+        raise ValueError("Cannot identify the Git working tree")
+
+    if board is not None:
+        path = pathlib.Path(board).expanduser()
+        if not path.is_file():
+            raise ValueError(f"Not a board file: {path}")
+        return top, bool(root), path.resolve()
+
+    boards = {}
+    for folder in dict.fromkeys(p for base in roots for p in (base, *base.parents)):
+        for path in (folder / ".ai" / "CONTEXT.md", folder / "CONTEXT.md"):
+            if path.is_file():
+                boards.setdefault(path.resolve(), path)
+            elif path.is_symlink() or path.exists():
+                raise ValueError(f"Invalid board path: {path}")
+    if len(boards) > 1:
+        print(*boards.values(), sep="\n")
+        raise ValueError("Multiple possible boards; check project instructions, then use start --board PATH")
+    return top, bool(root), next(iter(boards.values()), None)
+
+
+def start(args):
+    parser = argparse.ArgumentParser(prog="wade.py start", allow_abbrev=False)
+    parser.add_argument("--board", help="use a specific existing handoff file instead of discovery")
+    parser.add_argument("--expect", help="require a clean checkout at this full commit ID")
+    options = parser.parse_args(args)
+    expected = options.expect
+    if expected is not None and not re.fullmatch(r"[a-fA-F0-9]{40}(?:[a-fA-F0-9]{24})?", expected):
+        parser.error("--expect requires a full commit ID")
+    top, in_git, board = workspace(options.board)
+    print(f"root  {top}")
+    head, clean = None, False
+    if in_git:
+        branch = git("symbolic-ref", "--short", "-q", "HEAD")
+        head = git("rev-parse", "--verify", "HEAD")
+        status = git("status", "--porcelain", "--untracked-files=normal", "--ignore-submodules=none")
+        if status is None or not (branch or head):
+            raise ValueError("Cannot verify the checkout")
+        clean = status == ""
+        print(f"git   {branch or '(detached)'}  {head or '(unborn)'}  {'clean' if clean else 'dirty'}")
+    else:
+        print("no Git working tree")
+    print(f"board {board or '(none found)'}")
+    if expected and (expected.lower() != head or not clean):
+        print(f"STOP  expected a clean checkout at {expected}")
+        return 1
+    return 0
 
 
 def relay(name):
-    cwd = pathlib.Path.cwd()
-    top = pathlib.Path(git("rev-parse", "--show-toplevel") or cwd)
-    dest = top / ".ai" / "CONTEXT.md"
-    if dest.exists():
-        print(f"exists {dest}")
+    top, in_git, board = workspace()
+    if board:
+        print(f"exists {board}")
         return 0
-    first = (git("worktree", "list", "--porcelain") or "").splitlines()[:1]
-    if first and first[0].startswith("worktree "):
-        main = pathlib.Path(first[0][len("worktree "):]) / ".ai" / "CONTEXT.md"
-        if main.exists() and main.resolve() != dest.resolve():
-            print(f"exists {main} (main worktree); use it instead of a second board")
-            return 0
+    dest = top / ".ai" / "CONTEXT.md"
+    if dest.parent.is_symlink():
+        raise ValueError(f"Refusing to create a board through {dest.parent}")
     tpl = (ROOT / "templates" / "CONTEXT.md").read_text(encoding="utf-8")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    with open(dest, "w", encoding="utf-8", newline="\n") as f:
+    with open(dest, "x", encoding="utf-8", newline="\n") as f:
         f.write(tpl.replace("<需求名>", name or "<需求名>", 1))
-    ex = git("rev-parse", "--git-path", "info/exclude")
+    ex = git("rev-parse", "--git-path", "info/exclude") if in_git else None
     if ex:
-        ex = cwd / ex
+        ex = pathlib.Path(ex)
         ex.parent.mkdir(parents=True, exist_ok=True)
         old = ex.read_text(encoding="utf-8") if ex.exists() else ""
         # Only the relay files; a project may commit other things under .ai/.
@@ -164,8 +222,12 @@ def main(argv):
     cmd, args = (argv[0], argv[1:]) if argv else ("", [])
     if cmd == "install":
         return install(args)
-    if cmd == "relay":
-        return relay(" ".join(args))
+    if cmd in ("start", "relay"):
+        try:
+            return start(args) if cmd == "start" else relay(" ".join(args))
+        except (OSError, ValueError) as error:
+            print(f"STOP  {error}")
+            return 1
     if cmd == "check":
         return check()
     print(__doc__)
