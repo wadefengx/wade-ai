@@ -1,5 +1,10 @@
 # 变更记录
 
+## 2026-12-17 · 换账号和工作树时的接力
+
+- 新增 [wade.py start](README.md#接手已有任务)，支持指定外部接力板和核对预期提交。建板前也会查上层工作区、主工作树和已有的 `CONTEXT.md`。遇到多份候选或失效的接力板链接时停止。
+- [接力协议](playbooks/handoff.md#换账号或工作树时怎么接)把当前授权、已确认决定、待确认项和验证版本分开记录。补充了发布包、预览、设计、CI 和部署的[核对方法](playbooks/verification.md#多个版本同时存在时)。见 [SIM-008](memory/sim.md#sim-008)。
+
 ## 2026-11-27 · 评估器和跨平台
 
 - 脚本合并成纯 Python 的 `scripts/wade.py`（`install`、`relay`、`check`），取代 `install.sh`、`relay-init.sh`、`check.py`。Windows 上建不了软链时改为复制并加标记。
