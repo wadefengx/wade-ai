@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: 接力与委派：.ai/CONTEXT.md 接力板、认领与收尾、待决定、给另一个 Agent 或子代理的任务写法、等待和重派。Use this whenever work won't finish in this session and another session, agent or harness will continue it, when picking up existing work or a .ai/CONTEXT.md, or when delegating part of a task to a subagent or another agent. It holds specific rules for this setup that differ from general practice, so read it before answering or acting. 交接、接着做、交给子代理时都用它。里面有接力板格式、认领和委派说明的写法。
+description: 接力与委派：.ai/CONTEXT.md 接力板、认领与收尾、待决定、给另一个 Agent 或子代理的任务写法、等待和重派。Use this whenever work won't finish in this session and another session, agent or harness will continue it, when picking up existing work or a .ai/CONTEXT.md, or when delegating part of a task to a subagent or another agent. 交接、接着做、交给子代理时都用它。
 ---
 
 # 接力与交接

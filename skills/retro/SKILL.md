@@ -1,6 +1,6 @@
 ---
 name: retro
-description: 会话复盘：从本机 Agent 会话记录里找出用户反复纠正的地方，脱敏后整理成 SIM 候选，用户确认后再写。Use this whenever the user asks for a retro or review of recent agent sessions, asks what keeps going wrong or what they keep correcting, says the same complaint has come up again across sessions, or wants to find rules worth adding from past conversations. It holds specific rules for this setup that differ from general practice, so read it before answering or acting. 复盘最近的会话、找反复出现的纠正时用它。里面有只在本机读、脱敏和等用户确认的步骤。
+description: 会话复盘：从本机 Agent 会话记录里找出用户反复纠正的地方，脱敏后整理成 SIM 候选，用户确认后再写。Use this whenever the user asks for a retro or review of recent agent sessions, asks what keeps going wrong or what they keep correcting, says the same complaint has come up again across sessions, or wants to find rules worth adding from past conversations. 复盘最近的会话、找反复出现的纠正时用它。
 ---
 
 # 会话复盘

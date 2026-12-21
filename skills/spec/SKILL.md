@@ -1,6 +1,6 @@
 ---
 name: spec
-description: 需求变更与归档：长期契约、验收编号、单一执行清单、OpenSpec。Use this whenever requirements or acceptance criteria change, a spec or acceptance checklist must be written or updated, or a finished change should be archived into the current specs. It holds specific rules for this setup that differ from general practice, so read it before answering or acting. 需求变更、改规格或归档时都用它。里面有验收编号、单一清单和归档的规则。
+description: 需求变更与归档：长期契约、验收编号、单一执行清单、OpenSpec。Use this whenever requirements or acceptance criteria change, a spec or acceptance checklist must be written or updated, or a finished change should be archived into the current specs. 需求变更、改规格或归档时都用它。
 ---
 
 # 需求变更与归档
