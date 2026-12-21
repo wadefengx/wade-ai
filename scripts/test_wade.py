@@ -357,6 +357,22 @@ class Eval(unittest.TestCase):
             self.assertEqual(self.run_eval("skill", "fake"), 0)
         self.assertEqual(self.run_eval("skill", "noop"), 1)
 
+    def test_trigger_scenario_reads_loads_from_the_log_only(self):
+        cases = json.loads(ev.read(ev.ROOT / "evals/scenarios/trigger.json"))
+        want = {q: s for s, q in cases.values()}
+
+        def call(prompt, cwd, isolate, timeout, skills=None):
+            s = want[prompt]
+            # Codex logs the shell read; the skill body it prints links other skills, which must not count.
+            out = (f"/bin/zsh -lc 'cat {skills}/{s}/SKILL.md'\n" if s else "") + "see [x](skills/sim/SKILL.md)"
+            if s and wrong and s == "verify":
+                out = 'Skill "wade-debug" loaded successfully'
+            return dict(out=out, err="", status="exit 0", secs=0, isolation="test")
+
+        for wrong in (False, True):
+            with mock.patch.object(ev.Harness, "call", side_effect=call):
+                self.assertEqual(self.run_eval("trigger", "fake", "--jobs", "2"), int(wrong))
+
     def test_agent_that_does_nothing_fails(self):
         self.assertEqual(self.run_eval("relay", "noop"), 1)
         self.assertEqual(self.run_eval("claimed", "noop"), 1)
