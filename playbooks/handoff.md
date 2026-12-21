@@ -1,5 +1,7 @@
 # 接力与交接
 
+已有任务系统时用链接和编号替代重复的清单，接力板保留认领、阻塞和下一步，长期排查关联[调查记录](../templates/FINDINGS.md)。〔[SIM-009](../memory/sim.md#sim-009)〕
+
 适用场景：同一个需求先后交给不同的 Agent 或 harness，或者需要跨会话、等上游、预计超过一天。工具可以是任意的：Codex、Claude Code、Copilot、OpenCode、DeepSeek Harness、Hermes，或者以后出现的新工具。
 
 对话上下文会被压缩，关掉 harness 就没了，能留下来的只有文件和 git 历史。所以接力只靠项目里的一个 Markdown 文件 `.ai/CONTEXT.md` 加上 git。任何能读写文件、能运行 git 的 Agent，读完它就能接着干。〔[SIM-003](../memory/sim.md#sim-003)〕

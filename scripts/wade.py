@@ -4,9 +4,10 @@
   wade.py install [PATH ...]  link AGENTS.md into user-level instruction entries
   wade.py start [--expect SHA] [--board PATH]  show checkout and board without writing
   wade.py relay [NAME]        create .ai/CONTEXT.md (relay board) in the current git project
+  wade.py verify PLAN RESULTS --expect SHA  check evidence against a clean checkout
   wade.py check               check docs: relative links, anchors, entry file length
 """
-import argparse, os, pathlib, re, subprocess, sys
+import argparse, json, os, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "AGENTS.md"
@@ -158,6 +159,110 @@ def start(args):
     return 0
 
 
+def unique_object(pairs):
+    obj = dict(pairs)
+    if len(obj) != len(pairs):
+        raise ValueError("Duplicate JSON key")
+    return obj
+
+
+def openspec_plan(doc, environment):
+    """Import OpenSpec show --json. Require explicit checks for removals and renames."""
+    if not fields(doc, "id") or not environment.strip():
+        raise ValueError("Expected an OpenSpec export and an environment")
+    change = "deltas" in doc
+    items = doc.get("deltas" if change else "requirements")
+    count = doc.get("deltaCount" if change else "requirementCount")
+    if not isinstance(items, list) or not items or type(count) is not int or count != len(items):
+        raise ValueError("Incomplete OpenSpec export")
+    plan = {}
+    for item in items:
+        spec, requirement = doc["id"], item
+        if change:
+            if (not fields(item, "spec") or item.get("operation") not in ("ADDED", "MODIFIED")
+                    or item.get("requirements") != [item.get("requirement")]):
+                raise ValueError("Unsupported delta, supply an explicit acceptance plan")
+            spec, requirement = item["spec"], item["requirement"]
+        if not fields(requirement, "name", "text"):
+            raise ValueError("Invalid OpenSpec requirement")
+        scenarios = requirement.get("scenarios")
+        if not isinstance(scenarios, list) or not scenarios:
+            raise ValueError(f"No scenarios for {requirement['name']}")
+        for case in scenarios:
+            if not fields(case, "name", "rawText"):
+                raise ValueError("Invalid OpenSpec scenario")
+            key = " / ".join((spec, requirement["name"], case["name"]))
+            if key in plan:
+                raise ValueError(f"Duplicate scenario: {key}")
+            plan[key] = dict(scenario=requirement["text"] + "\n" + case["rawText"], environment=environment)
+    return plan
+
+
+def verify(args):
+    """Compare a separately reviewed acceptance inventory with per-check observations."""
+    parser = argparse.ArgumentParser(prog="wade.py verify", allow_abbrev=False)
+    parser.add_argument("plan", type=pathlib.Path)
+    parser.add_argument("results", type=pathlib.Path)
+    parser.add_argument("--board", help="select an existing handoff file if discovery is ambiguous")
+    parser.add_argument("--openspec", metavar="ENV", help="read openspec show --json for one environment")
+    parser.add_argument("--prepare", action="store_true", help="create a new unverified results file")
+    parser.add_argument("--expect", required=True, help="independently obtained full target commit")
+    options = parser.parse_args(args)
+    board = ["--board", options.board] if options.board is not None else []
+    if start(["--expect", options.expect, *board]):
+        return 1
+    plan = json.loads(options.plan.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_object)
+    if options.openspec is not None:
+        plan = openspec_plan(plan, options.openspec)
+    if not isinstance(plan, dict) or not plan:
+        raise ValueError("Expected a nonempty plan")
+    for key, requirement in plan.items():
+        if not key.strip() or not fields(requirement, "scenario", "environment"):
+            raise ValueError(f"{key}: invalid requirement")
+    if options.prepare:
+        pending = {key: dict(scenario=item["scenario"], environment="", sha="", status="not-run", evidence="")
+                   for key, item in plan.items()}
+        with options.results.open("x", encoding="utf-8") as out:
+            json.dump(pending, out, indent=2, ensure_ascii=False)
+            out.write("\n")
+        print(f"created {len(plan)} pending checks, no verification performed")
+        return 0
+    results = json.loads(options.results.read_text(encoding="utf-8-sig"), object_pairs_hook=unique_object)
+    if not isinstance(results, dict):
+        raise ValueError("Expected a results object")
+    errors = []
+    for key in sorted(results.keys() - plan.keys()):
+        errors.append(f"{key}: unknown check")
+    for key, requirement in plan.items():
+        row = results.get(key)
+        if not fields(row, "status", "scenario"):
+            errors.append(f"{key}: missing result or status")
+            continue
+        if row["scenario"] != requirement["scenario"]:
+            errors.append(f"{key}: scenario changed")
+        if row["status"] != "passed":
+            status = row["status"]
+            if status not in ("failed", "blocked", "skipped", "not-run"):
+                status = "invalid status"
+            errors.append(f"{key}: {status}")
+        if not fields(row, "environment", "sha", "evidence"):
+            errors.append(f"{key}: incomplete evidence")
+            continue
+        if row["sha"].lower() != options.expect.lower():
+            errors.append(f"{key}: stale commit")
+        if row["environment"] != requirement["environment"]:
+            errors.append(f"{key}: expected {requirement['environment']}, saw {row['environment']}")
+    for error in errors:
+        print("STOP ", error)
+    if not errors:
+        print(f"records consistent: {len(plan)} checks (evidence not executed)")
+    return int(bool(errors))
+
+
+def fields(obj, *names):
+    return isinstance(obj, dict) and all(isinstance(obj.get(k), str) and obj[k].strip() for k in names)
+
+
 def relay(name):
     top, in_git, board = workspace()
     if board:
@@ -222,8 +327,10 @@ def main(argv):
     cmd, args = (argv[0], argv[1:]) if argv else ("", [])
     if cmd == "install":
         return install(args)
-    if cmd in ("start", "relay"):
+    if cmd in ("start", "relay", "verify"):
         try:
+            if cmd == "verify":
+                return verify(args)
             return start(args) if cmd == "start" else relay(" ".join(args))
         except (OSError, ValueError) as error:
             print(f"STOP  {error}")
