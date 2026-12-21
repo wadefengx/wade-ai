@@ -2,6 +2,8 @@
 
 一套和 AI Agent 协作开发的约定，最初是给我自己用的，任何人都可以拿去用。开新项目、换 Agent，或在几个 harness 之间接力时，Agent 读一遍 [AGENTS.md](AGENTS.md)，就知道怎么开工、哪些事可以直接推进、哪些要先问用户，以及验证到什么程度才算交付。
 
+在线阅读：<https://wadefengx.github.io/wade-ai/>
+
 ```mermaid
 flowchart LR
   U["用户级指令文件<br/>~/.codex/AGENTS.md 等"] -- 软链 --> A["AGENTS.md<br/>每次会话都加载"]
@@ -39,6 +41,7 @@ flowchart TD
 | 维护长期需求和变更历史 | [需求变更](skills/spec/SKILL.md) · [OpenSpec 接入](integrations/openspec.md) · [Tags 对照](examples/openspec-workflow.md) |
 | 从需求准备验收记录 | [verify 使用说明](templates/VERIFICATION.md) · 支持手工清单和 OpenSpec JSON |
 | 升级公共库和多个消费者 | [跨仓库指南](skills/multi-repo/SKILL.md) · [演练](examples/multi-repo-upgrade.md) |
+| 找出反复被纠正的问题 | [会话复盘](skills/retro/SKILL.md) · [SIM 方法](skills/sim/SKILL.md) |
 | 查上下游关系、复用工程方法 | [Basic Memory](integrations/basic-memory.md) · [Superpowers 实践](integrations/superpowers.md) |
 
 在目标仓库用独立取得的完整提交号核对验收记录。加 `--prepare` 只生成一份新待填记录。复核时去掉该选项。命令检查版本、环境、场景和证据完整性，仍需人工核实内容。

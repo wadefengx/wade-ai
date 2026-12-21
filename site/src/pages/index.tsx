@@ -26,7 +26,7 @@ const PARTS = [
   },
   {
     title: "Skills",
-    body: "验证、调试、评审、接力、复杂任务等 8 个 skill，按描述自动加载，不占常驻上下文。",
+    body: "验证、调试、评审、接力、会话复盘等 9 个 skill，按描述自动加载，不占常驻上下文。也能作为插件装进 Copilot CLI、Codex 和 Claude Code。",
     to: "/docs/skills/verify/SKILL",
   },
   {
@@ -75,10 +75,13 @@ export default function Home() {
         <section className={styles.hero}>
           <h1>让 AI Agent 按约定开工、接力和交付</h1>
           <p className={styles.lead}>
-            一份 AGENTS.md、8 个按需加载的 skill、一块接力板，以及一套用真实 harness
+            一份 AGENTS.md、9 个按需加载的 skill、一块接力板，以及一套用真实 harness
             跑的评估。只依赖 Python 标准库和 Git。
           </p>
           <CopyPill text={INSTALL} label="复制安装命令" />
+          <p className={styles.hint}>
+            只要 skills？也可以<Link to="/docs#接入">作为插件安装</Link>。
+          </p>
           <div className={styles.actions}>
             <Link className={styles.primary} to="/docs">
               读文档

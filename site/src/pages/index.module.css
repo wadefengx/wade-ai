@@ -21,6 +21,15 @@
   font-size: 17px;
   margin: 16px auto 32px;
 }
+.hint {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+.hint a {
+  color: var(--ink);
+  text-decoration: underline;
+}
 .pill {
   display: flex;
   align-items: center;
