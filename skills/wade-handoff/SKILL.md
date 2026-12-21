@@ -35,7 +35,7 @@ description: 接力与委派：.ai/CONTEXT.md 接力板、认领与收尾、待�
 
 这一行会进项目的 git。不想提交时就跳过这一层，靠另外两层。
 
-**开一个接力板：** 在项目里运行 `python3 ~/ai-kb/wade-ai/scripts/wade.py relay "<需求名>"`（Windows 用 `py`），它会在 git 根目录用[模板](../../templates/CONTEXT.md)生成 `.ai/CONTEXT.md`，并把 `/.ai/CONTEXT.md` 和 `/.ai/notes/` 写进 `.git/info/exclude`，不改团队的 `.gitignore`，也不影响项目要提交的其他 `.ai/` 文件。没有 wade-ai 的 Agent 直接照下面的示例手写一份。项目已经有自己的 `.ai/` 结构或交接文件时，沿用项目的，只补缺少的栏目。
+**开一个接力板：** 在项目里运行 `python3 ~/ai-kb/wade-ai/scripts/wade.py relay "<需求名>"`（Windows 用 `py`），它会在 git 根目录用[模板](../../templates/CONTEXT.md)生成 `.ai/CONTEXT.md`，并把 `/.ai/CONTEXT.md` 和 `/.ai/notes/` 写进 `.git/info/exclude`，不改团队的 `.gitignore`，也不影响项目要提交的其他 `.ai/` 文件。没有 wade-ai 的 Agent 照[示例](references/example.md)手写一份。项目已经有自己的 `.ai/` 结构或交接文件时，沿用项目的，只补缺少的栏目。
 
 ## 换账号或工作树时怎么接
 
@@ -80,27 +80,7 @@ description: 接力与委派：.ai/CONTEXT.md 接力板、认领与收尾、待�
 
 ## 交给另一个 Agent
 
-接力板解决跨会话。这一节管同一时间把一段工作交给子代理、另一个 harness 或 Orca 之类的 worker。〔[SIM-010](../../memory/sim.md#sim-010)〕
-
-**先分清是哪一种**
-
-- **交出去**：对方接手后自己收尾，你不再等结果。写进接力板，认领改成对方，你这边收尾。
-- **要汇报**：对方做完把结果交回来，由你验证、合并和对用户负责。对方的结论在你核对之前只是线索。
-
-**交代的内容**（对方看不到你的上下文，要写全）
-
-1. 目标和交付物：要改什么、交回什么（diff、报告、命令输出）。附原始需求，不只给你的摘要。
-2. 范围和权限：能动哪些文件、能不能 commit 或 push。给出的权限不能超过你自己有的。
-3. 证据：每项检查用通过、失败、跳过、未运行、受阻报告，写明是 mock、本地还是 CI。
-4. 停止条件：做到哪里停，遇到什么要停下来问，而不是自己扩大范围。
-
-对方报告「测试失败」不等于任务失败，失败的测试本身就是交付的证据。核对它的范围和版本，再决定下一步。
-
-**并行和等待**
-
-- 一个 clone 里同时写代码的 Agent 不超过 4 个，各改不重叠的文件，只由一个 Agent 提交。需要完全隔离时用临时目录或单独 clone，不建 git worktree。
-- 等结果用工具的完成通知，不要轮询刷屏。慢不等于挂了：重派之前先确认原来那个已经停了，否则两个尝试会改同一处。
-- 启动失败重试不超过 3 次，之后标「受阻」并写明原因。
+把一段工作交给子代理、另一个 harness 或 Orca 之类的 worker 时，先读 [references/delegate.md](references/delegate.md)：分清交出去还是要汇报，交代目标、权限、证据和停止条件，并行不超过 4 个写代码的 Agent。〔[SIM-010](../../memory/sim.md#sim-010)〕
 
 ## 规则
 
@@ -114,47 +94,7 @@ description: 接力与委派：.ai/CONTEXT.md 接力板、认领与收尾、待�
 
 ## 填好的示例
 
-空白模板在 [templates/CONTEXT.md](../../templates/CONTEXT.md)。下面是 Codex 改完 header、Copilot 改完 nav bar，交给第三棒（比如 OpenCode）时的样子，开头的接力协议省略了：
-
-```markdown
-# 站点改版 · 接力板
-
-> **接力协议** …（同模板）
-
-## 目标
-- header、nav bar 和 footer 改版
-- 验收：三个组件用同一套 token；桌面和窄屏手测通过；单测和构建通过
-- 不改：路由和导航链接的目标地址
-
-## 约定
-- 授权（11-27）：可以本地 commit 和 push 到 feat/site-redesign；新开 PR 先问用户
-- 样式沿用 header 的 token；用 3000 端口验证
-
-## 进度
-- [x] 改 header · Codex / gpt · 11-27 · a1b2c3d
-- [x] 改 header 里的 nav bar · Copilot CLI / claude · 11-27 · d4e5f6a
-- [ ] 改 footer
-
-## 当前状态（更新于 11-27 16:05）
-- 基线：feat/site-redesign · 未开 PR
-- 未提交：无
-- 下一步：改 `src/components/Footer.tsx`，复用 `LinkList`
-- 等待：无
-- 未验证：Safari 没测，本机没有
-
-## 接力日志（最新在上）
-
-### 11-27 16:05 · Copilot CLI / claude · 已收尾
-- 做了：nav bar 改成横向菜单加窄屏折叠，`src/components/Header/Nav.tsx`，commit d4e5f6a
-- 验证：单测通过；3000 端口手测桌面和窄屏通过；构建通过
-- 注意：footer 和 nav 共用 `LinkList`，改 footer 时别动它的 props
-- 下一棒：改 footer，见「进度」第 3 项
-
-### 11-27 14:30 · Codex / gpt · 已收尾
-- 做了：header 改版，commit a1b2c3d
-- 验证：单测和构建通过
-- 下一棒：nav bar
-```
+空白模板在 [templates/CONTEXT.md](../../templates/CONTEXT.md)，填好的样子见 [references/example.md](references/example.md)。
 
 ## 多仓库工作区
 
