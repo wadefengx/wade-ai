@@ -1,0 +1,133 @@
+/* Tokens follow the Ollama DESIGN.md from getdesign.md: monochrome, pills, hairlines, no shadows. */
+:root {
+  --ink: #000;
+  --charcoal: #525252;
+  --body: #737373;
+  --mute: #a3a3a3;
+  --canvas: #fff;
+  --surface-soft: #fafafa;
+  --hairline: #e5e5e5;
+  --hairline-strong: #d4d4d4;
+  --surface-dark: #171717;
+  --font-rounded:
+    "SF Pro Rounded", ui-rounded, "Nunito", system-ui, -apple-system, "PingFang SC", sans-serif;
+
+  --ifm-color-primary: #000;
+  --ifm-color-primary-dark: #090909;
+  --ifm-color-primary-darker: #090909;
+  --ifm-color-primary-darkest: #000;
+  --ifm-color-primary-light: #262626;
+  --ifm-color-primary-lighter: #404040;
+  --ifm-color-primary-lightest: #525252;
+  --ifm-background-color: var(--canvas);
+  --ifm-font-color-base: #262626;
+  --ifm-font-family-base:
+    ui-sans-serif, system-ui, -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    sans-serif;
+  --ifm-font-family-monospace: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --ifm-heading-font-family: var(--font-rounded);
+  --ifm-heading-font-weight: 600;
+  --ifm-link-color: var(--ink);
+  --ifm-navbar-background-color: var(--canvas);
+  --ifm-footer-background-color: var(--canvas);
+  --ifm-link-hover-color: var(--charcoal);
+  --ifm-code-font-size: 90%;
+  --ifm-code-background: var(--surface-soft);
+  --ifm-code-border-radius: 6px;
+  --ifm-pre-background: var(--surface-soft);
+  --ifm-global-radius: 12px;
+  --ifm-global-shadow-lw: none;
+  --ifm-global-shadow-md: none;
+  --ifm-global-shadow-tl: none;
+  --ifm-toc-border-color: var(--hairline);
+  --ifm-hr-border-color: var(--hairline);
+  --ifm-table-border-color: var(--hairline);
+  --ifm-table-stripe-background: var(--surface-soft);
+  --ifm-navbar-height: 56px;
+  --ifm-navbar-shadow: none;
+  --ifm-menu-color-background-active: var(--surface-soft);
+  --ifm-menu-color-active: var(--ink);
+  --ifm-button-border-radius: 9999px;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.06);
+}
+
+html[data-theme="dark"] {
+  --ifm-background-color: var(--canvas);
+  --ifm-background-surface-color: var(--canvas);
+  --ink: #fff;
+  --charcoal: #d4d4d4;
+  --body: #a3a3a3;
+  --mute: #737373;
+  --canvas: #0a0a0a;
+  --surface-soft: #171717;
+  --hairline: #262626;
+  --hairline-strong: #404040;
+  --surface-dark: #fafafa;
+
+  --ifm-color-primary: #fff;
+  --ifm-color-primary-dark: #e5e5e5;
+  --ifm-color-primary-darker: #d4d4d4;
+  --ifm-color-primary-darkest: #a3a3a3;
+  --ifm-color-primary-light: #fff;
+  --ifm-color-primary-lighter: #fff;
+  --ifm-color-primary-lightest: #fff;
+  --ifm-font-color-base: #e5e5e5;
+  --docusaurus-highlighted-code-line-bg: rgba(255, 255, 255, 0.08);
+}
+
+.navbar {
+  border-bottom: 1px solid var(--hairline);
+}
+.navbar__title {
+  font-family: var(--font-rounded);
+}
+.footer {
+  border-top: 1px solid var(--hairline);
+  color: var(--body);
+  font-size: 14px;
+}
+.footer__link-item {
+  color: var(--body);
+}
+
+.markdown h1,
+.markdown h2 {
+  letter-spacing: 0;
+}
+.markdown a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer__link-item:hover,
+.navbar__link:hover {
+  color: var(--ink);
+}
+.markdown table {
+  display: table;
+  width: 100%;
+  font-size: 14px;
+}
+.markdown blockquote {
+  border-left-color: var(--hairline-strong);
+  color: var(--charcoal);
+}
+.theme-code-block,
+.alert {
+  border: 1px solid var(--hairline);
+  box-shadow: none;
+}
+.docusaurus-mermaid-container {
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: var(--ifm-leading);
+  overflow-x: auto;
+}
+.pagination-nav__link,
+.card {
+  border: 1px solid var(--hairline);
+  box-shadow: none;
+}
+.button {
+  font-weight: 500;
+}

@@ -354,6 +354,7 @@ def hook():
     return 0
 
 
+HTML_TAGS = {"br", "details", "summary", "sub", "sup", "kbd", "img", "a", "p", "b", "i"}
 LIMITS = {"AGENTS.md": 80, "skills/wade-complex/SKILL.md": 120}
 
 
@@ -370,14 +371,19 @@ def check():
     errors = []
     for md in sorted(ROOT.rglob("*.md")):
         rel = md.relative_to(ROOT).as_posix()
-        if ".git" in md.parts or rel.startswith("evals/results/"):  # results hold raw agent output
+        if {".git", "node_modules"} & set(md.parts) or rel.startswith(("evals/results/", "site/")):  # raw agent output, site deps
             continue
         text = md.read_text(encoding="utf-8")
         if md.name == "SKILL.md" and not re.match(rf"---\nname: {md.parent.name}\ndescription: \S.*\n---\n", text):
             errors.append(f"{rel}: frontmatter needs name: {md.parent.name} and a description")
+        elif md.name == "SKILL.md" and re.search(r"^description: .*(: | #)", text, re.M):
+            errors.append(f"{rel}: description has ': ' or ' #', which breaks YAML; quote it or rephrase")
         if rel in LIMITS and text.count("\n") > LIMITS[rel]:
             errors.append(f"{rel}: {text.count(chr(10))} lines > {LIMITS[rel]}")
-        for target in re.findall(r"\]\(([^)\s]+)\)", re.sub(r"```.*?```|`[^`]*`", "", text, flags=re.S)):
+        prose = re.sub(r"```.*?```|`[^`]*`", "", text, flags=re.S)
+        for tag in set() if rel.startswith(".ai/") else set(re.findall(r"<([a-z][\w-]*)>", prose)) - HTML_TAGS:
+            errors.append(f"{rel}: <{tag}> outside code is swallowed as HTML; wrap it in backticks")
+        for target in re.findall(r"\]\(([^)\s]+)\)", prose):
             if re.match(r"[a-z]+:", target):
                 continue
             file, _, anchor = target.partition("#")
