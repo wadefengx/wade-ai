@@ -214,6 +214,6 @@ flowchart LR
 
 - 改规则就是改 Agent 的 harness。改之前在 [memory/sim.md](memory/sim.md) 写下理由和预期，在规则行末用 `〔SIM-xxx〕` 回链，下次用到时回填实测结果。
 - 提交前运行 `python3 scripts/wade.py check`（相对链接、锚点、入口文件行数、skill 的 frontmatter）和 `python3 scripts/test_wade.py`（脚本自测，含一个按协议工作的假 Agent）。CI 在 Linux、macOS 和 Windows 上都会跑。
-- 改了接力协议或入口，再用真实 harness 跑一次相关的评估，结果提交到 `evals/results/`。
+- 改了接力协议或入口，再用真实 harness 跑一次相关的评估，结果提交到 `evals/results/`。升级了 harness 以后运行 `python3 scripts/eval.py doctor`，它会对比本机版本和最近一次结果，列出需要重跑的评估和命令。
 - 公开仓库只放脱敏后可以迁移的内容：不写真实人名、内部链接、客户和账号信息。
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)。

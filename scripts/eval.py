@@ -4,6 +4,7 @@
   eval.py practice HARNESS                       edit one assertion and report evidence in a fixture
   eval.py behavior HARNESS                       read-only decision questionnaire (not execution)
   eval.py list                                  presets and whether they are on PATH
+  eval.py doctor                                latest result per scenario and tool; flags tools upgraded since
   eval.py entry   HARNESS [--control]           user-level entry loaded? (asks where the relay board lives)
   eval.py skill   HARNESS                       installed skills found without AGENTS.md? (asks a handoff-skill-only fact)
   eval.py trigger HARNESS [--repeat N] [--jobs N] [--skills DIR] [--agents FILE] [--cases FILE]
@@ -550,6 +551,28 @@ def fake_agent():
     print(f"done item {n}")
 
 
+def doctor(results, current):
+    """Latest saved result per (tool, scenario); 'rerun' when the tool on PATH now reports another version."""
+    latest = {}
+    for f in sorted(results.glob("*.md")):  # names start with the date, so later files win
+        text = read(f)
+        scen, ver = re.search(r"^# eval · ([\w-]+)", text, re.M), re.search(r"^- 版本：(.+)$", text, re.M)
+        for entry in (ver.group(1).split("；") if scen and ver else []):
+            label, _, tested = entry.partition(" ")
+            if label.split(":")[0] in current:
+                latest[(label.split(":")[0], scen.group(1))] = (tested.strip(), f.name)
+    stale = 0
+    for (name, scen), (tested, fname) in sorted(latest.items()):
+        ok = tested == current[name]
+        stale += not ok
+        print(f"{'ok' if ok else 'rerun':<7}{name:<9}{scen:<10}{fname}")
+        if not ok:
+            print(f"       tested {tested} · now {current[name]} · python3 scripts/eval.py {scen} {name}")
+    for name in sorted(set(current) - {n for n, _ in latest}):
+        print(f"{'none':<7}{name:<9}no saved result")
+    return 1 if stale else 0
+
+
 def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
@@ -562,6 +585,9 @@ def main(argv):
             found = shutil.which(p["argv"][0])
             print(f"{name:<9}{'on PATH' if found else 'missing':<9}{'unverified' if p.get('unverified') else ''}")
         return 0
+    if cmd == "doctor":
+        current = {n: Harness(n).version() for n, p in PRESETS.items() if n not in ("fake", "noop") and shutil.which(p["argv"][0])}
+        return doctor(ROOT / "evals/results", {n: v for n, v in current.items() if v not in ("-", "?")})
     args = dict(via="say", out=None, no_save=False, control=False, timeout=900, repeat=1, jobs=4, skills=None, agents=None, cases=None)
     specs = []
     it = iter(rest)

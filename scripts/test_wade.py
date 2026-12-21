@@ -443,6 +443,22 @@ class Eval(unittest.TestCase):
         self.assertNotIn(home, text)
         self.assertIn("<tmp>", text)
 
+    def test_doctor_flags_tools_upgraded_since_latest_result(self):
+        with tempfile.TemporaryDirectory() as d:
+            res = pathlib.Path(d)
+            (res / "2026-01-01-trigger-user-codex.md").write_text("# eval · trigger\n\n- 版本：codex:m codex-cli 1.0\n", encoding="utf-8")
+            (res / "2026-02-01-trigger-user-codex.md").write_text("# eval · trigger\n\n- 版本：codex:m codex-cli 2.0\n", encoding="utf-8")
+            (res / "2026-01-01-relay-user-x.md").write_text("# eval · relay · a → b · via say\n\n- 版本：codex:m codex-cli 1.0；copilot Copilot 1\n", encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = ev.doctor(res, {"codex": "codex-cli 2.0", "claude": "Claude 1"})
+            lines = out.getvalue().splitlines()
+            self.assertEqual(code, 1)
+            self.assertIn("ok     codex    trigger   2026-02-01-trigger-user-codex.md", lines)
+            self.assertTrue(any(l.startswith("rerun  codex    relay") for l in lines))
+            self.assertIn("none   claude   no saved result", lines)
+            self.assertFalse(any("copilot" in l for l in lines))
+
 
 if __name__ == "__main__":
     unittest.main()
