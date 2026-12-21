@@ -27,7 +27,7 @@
 
 ## Skills
 
-遇到下表的情况，先读对应的 skill 再回答或动手，不管工具有没有自动加载它。里面是本仓库要照做的具体做法，和通用做法不完全一样。装到本机用 `python3 scripts/wade.py install`。
+遇到下表的情况，先读对应的 skill 再回答或动手，不管工具有没有自动加载它。里面是要照做的具体做法，和通用做法不完全一样。〔[SIM-011](memory/sim.md#sim-011)〕装到本机用 `python3 scripts/wade.py install`。
 
 | 什么时候 | Skill |
 | --- | --- |

@@ -72,11 +72,11 @@ py $HOME\ai-kb\wade-ai\scripts\wade.py install
 - 其他工具，找到它的用户级指令文件路径，运行 `wade.py install <路径>`。没有用户级指令文件的（比如 Hermes），见 [Harness 速查](memory/harnesses.md#新工具怎么接)。
 - 建不了软链时（Windows 没开开发者模式），脚本会改为复制并加标记，`git pull` 之后再运行一次 install 就会更新。
 - 重复运行没有副作用。目标位置已经有别的文件时，脚本只提示，不会覆盖。
-- `skills/` 下的每个 skill 会链到 `~/.agents/skills/`（Codex、Copilot CLI 读这里），本机有 `~/.claude`、`~/.hermes` 时也链到它们的 `skills/`。支持 skills 的工具按描述自动加载，用 `copilot skill list` 可以看到 `verify`、`handoff` 等。不支持的工具照 AGENTS.md 里的表读文件。旧版装的 `wade-*` 链接会在重新 install 时清掉。
+- `skills/` 下的每个 skill 会链到 `~/.agents/skills/`（Codex、Copilot CLI 读这里），本机有 `~/.claude`、`~/.hermes` 时也链到它们的 `skills/`。支持 skills 的工具按描述自动加载，用 `copilot skill list` 可以看到 `verify`、`handoff` 等。AGENTS.md 里的表再告诉 Agent 遇到哪些情况先读哪个 skill，不支持 skills 的工具也照这张表读文件。Codex 只靠描述很少自己加载，有了这张表基本都能读到，见[评估](#评估)。旧版装的 `wade-*` 链接会在重新 install 时清掉。
 
 各工具的入口路径、一次性调用方式和踩过的坑，见 [Harness 速查](memory/harnesses.md)。更新：`git -C ~/ai-kb/wade-ai pull --ff-only`。
 
-**只要 skills，用插件装。** 仓库本身也是 Claude Code、Copilot CLI 和 Codex 的插件市场，插件名 `wade`，skills 以 `wade:verify` 这样的名字出现。插件只带 skills，不带每次都加载的 AGENTS.md，所以效果比上面的完整安装弱（[触发评估](#评估)里只有 skills 的 Codex 命中率明显更低）。两种方式选一种，都装会出现两份同样的 skill。
+**只要 skills，用插件装。** 仓库本身也是 Claude Code、Copilot CLI 和 Codex 的插件市场，插件名 `wade`，skills 以 `wade:verify` 这样的名字出现。插件只带 skills，不带每次都加载的 AGENTS.md，所以效果比上面的完整安装弱（[触发评估](#评估)里只装 skills 的 Codex 32 次只加载了 10 次，带 AGENTS.md 时是 31 次）。两种方式选一种，都装会出现两份同样的 skill。
 
 ```bash
 # Copilot CLI
@@ -200,6 +200,14 @@ flowchart LR
 - `--via` 指定 Agent 从哪里读到接力板：`say`（开场一句话，默认）、`project`（项目 `AGENTS.md` 里的指针）、`user`（本机的用户级入口）。前两种会把预设里已知配置目录的 harness（codex、copilot、hermes、claude）换到临时目录，只带登录文件，结束后登录文件有更新会写回。命令模板和 opencode 没法隔离，结果里会注明，入口对照组也会判为不通过。
 - harness 可以写预设名（`python3 scripts/eval.py list` 查看），也可以写 `预设:模型`，或者任意命令模板 `"名字=命令 {prompt}"`。表里没有的工具也能直接测。
 - Windows 上把 `python3` 换成 `py`，路径用 `scripts\eval.py`。
+
+最近一次 trigger 结果（2026-12-21，macOS，codex-cli 0.177.0 和 Copilot CLI 1.0.129，每题跑 2 次，详见 [SIM-011](memory/sim.md#sim-011)）：
+
+| 组 | 训练题 | 留出题 | 无关请求误加载 |
+| --- | --- | --- | --- |
+| Copilot CLI，只装 skills | 32/32（改前 30/32） | 16/16（改前 16/16） | 0 |
+| Codex，带 AGENTS.md | 31/32（改前 15/32） | 16/16（改前 10/16） | 0 |
+| Codex，只装 skills | 10/32（改前 8/32） | 4/16（改前 6/16） | 0 |
 
 ## 维护
 

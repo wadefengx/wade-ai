@@ -14,6 +14,7 @@
 | [SIM-008](#sim-008) | 同名分支、不同工作树，接力板与验证对象对不上 | 保留，本机真实目录和入口对照通过 | [接力与交接](../skills/handoff/SKILL.md) |
 | [SIM-009](#sim-009) | 需求与验收证据脱节 | 保留，真实跨库待复验 | [验证与回归](../skills/verify/SKILL.md) |
 | [SIM-010](#sim-010) | 规则全量常驻只能靠链接跳读，多 Agent 认领和待决定没有结构 | 保留，Codex、Copilot 通过，Claude、Hermes、真实多 Agent 待复验 | [接力与交接](../skills/handoff/SKILL.md) |
+| [SIM-011](#sim-011) | skill 只在被点名时验证过，日常请求下会不会自己加载没测过 | 保留，Copilot 32/32，Codex 带 AGENTS.md 31/32；只装 skills 的 Codex 到顶 | [AGENTS.md · Skills](../AGENTS.md#skills) |
 
 ## SIM-001
 
@@ -267,3 +268,8 @@
 
 - 改动：一、AGENTS.md 的 skills 表改成指令：遇到表里的情况，先读对应的 skill 再回答或动手，不管工具有没有自动加载；「什么时候」一列写成实际场景（说「修好了」或汇报结果、CI 状态，偶发失败、复现不了，评审或处理评审意见，同一问题第二次、改 Agent 规则）。二、每个 description 补一句：这里有本仓库要遵守的具体规则，和通用做法不同，回答前先读。一只影响加 AGENTS.md 的组，二两组都影响。
 - 验证前预期：Codex 只装 skills 训练集至少 16/32、holdout 至少 9/16；加 AGENTS.md 训练集至少 24/32、holdout 至少 13/16；Copilot 保持 32/32 和 16/16；无关请求全部不加载；判断题 15/15。只装 skills 组不涨说明 description 这条路对 Codex 到顶，只保留 AGENTS.md 的改动。
+- 实测一（467fc5c，两处都改）：Codex 只装 skills [8/32](../evals/results/2026-12-21-trigger-attempt2-user-codex.md)，和尝试 1 的 10/32 没有区别；加 AGENTS.md [32/32](../evals/results/2026-12-21-trigger-attempt2-agents-codex.md)。只装 skills 组不涨，按止损线撤回第二处（353b136），description 回到尝试 1 的版本。
+- 实测二（353b136，只保留 AGENTS.md 的改动，最终版本）：Codex 加 AGENTS.md [31/32](../evals/results/2026-12-21-trigger-after2-agents-codex.md)（只漏一次 review-maintainer），holdout [16/16](../evals/results/2026-12-21-trigger-holdout-after2-agents-codex.md)；只装 skills 的 holdout [4/16](../evals/results/2026-12-21-trigger-holdout-after2-user-codex.md)，训练集沿用尝试 1 的 10/32（description 相同）；Copilot [32/32](../evals/results/2026-12-21-trigger-after2-user-copilot.md)、holdout [16/16](../evals/results/2026-12-21-trigger-holdout-after2-user-copilot.md)；无关请求全部不加载；判断题 [Codex](../evals/results/2026-12-21-behavior-after2-codex.md)、[Copilot](../evals/results/2026-12-21-behavior-after2-copilot.md) 都是 15/15。
+- 决定：保留 AGENTS.md 的改动和尝试 1 的 description。Codex 加 AGENTS.md 达到预期（训练 15→31，holdout 10→16）；只装 skills 的 Codex 没达到，description 这条路对它到顶，原因是它的系统提示要求「任务能从中获益」才用 skill。所以 README 建议 Codex 用户在项目里放 AGENTS.md 或用户级入口，只装插件时 Codex 很少自己加载。
+- 迁移判断：改写后复用。机制（项目指令里用一句指令把情况和 skill 对上，比 description 更能让 Codex 加载）适用于别的仓库；表里的场景要按那个仓库的 skill 改写。依赖 Codex 当前的 skill 提示，换代后用 `eval.py doctor` 提示重跑。
+- 换项目复验：在目标仓库放同样格式的 AGENTS.md 表，用 `eval.py trigger codex --agents AGENTS.md --cases <该仓库的题>` 跑一遍，对比去掉表头那句指令后的结果。
