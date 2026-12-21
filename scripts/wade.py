@@ -120,7 +120,7 @@ def install(paths):
     for skills in homes:
         for old in sorted(skills.iterdir()) if skills.is_dir() else []:
             # Skills were once named wade-*; drop our links and copies that no longer match a skill.
-            ours = os.readlink(old).startswith(str(ROOT / "skills")) if old.is_symlink() else (old / SKILL_MARK).exists()
+            ours = old.resolve().parent == (ROOT / "skills").resolve() if old.is_symlink() else (old / SKILL_MARK).exists()
             if ours and old.name not in {s.name for s in srcs}:
                 old.unlink() if old.is_symlink() else shutil.rmtree(old)
                 say("drop", f"{old} (renamed)")
@@ -407,7 +407,9 @@ def check():
 CUES = re.compile(r"不对|错了|不是我要|(我|之前|刚才|已经)说过|怎么又|为什么又|又(忘|错|没|犯|漏)|还是(不|没)|别再|不要再|"
                   r"没必要|太 ?AI|重来|撤回|\bwrong\b|\bagain\b|\bI (said|told)\b|\bnot what I\b", re.I)
 SECRETS = [(re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "<email>"),
-           (re.compile(r"\b(gh[pousr]_|github_pat_|sk-|xox[bp]-)[\w-]{8,}"), "<token>"),
+           (re.compile(r"\b(gh[pousr]_|github_pat_|sk-|xox[bp]-)[\w-]{8,}|\b(AKIA|ASIA)[0-9A-Z]{16}\b"), "<token>"),
+           # ponytail: base64 runs with '/' (AWS secret keys) are 40 chars; a long slash-only path may be over-redacted.
+           (re.compile(r"(?<![\w/+])[A-Za-z0-9+/]{40,}=*"), "<secret>"),
            (re.compile(r"\b[A-Za-z0-9+_-]{32,}\b"), "<secret>")]
 
 
@@ -448,9 +450,10 @@ def retro(args):
             day = time.strftime("%Y-%m-%d", time.localtime(path.stat().st_mtime))
             for text in texts:
                 if opt.all or CUES.search(text):
-                    text = " ".join(text.split())[:300].replace(str(home), "~")
-                    for pat, repl in SECRETS:
+                    text = " ".join(text.split()).replace(str(home), "~")
+                    for pat, repl in SECRETS:  # redact before cutting, or a secret split at the cut slips through
                         text = pat.sub(repl, text)
+                    text = text[:300]
                     hits.append(f"{day} {tool:<7} {pathlib.Path(cwd).name or '-'}: {text}")
     print("\n".join(sorted(hits)) or f"no matching messages in the last {opt.days} days")
     print(f"\n{len(hits)} messages · local only; review and redact before sharing")

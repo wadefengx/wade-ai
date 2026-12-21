@@ -136,6 +136,7 @@ class Harness:
             var, default = self.preset["home"]
             real = pathlib.Path(os.environ.get(var) or default).expanduser()
             tmp_home = pathlib.Path(tempfile.mkdtemp(prefix=f"wade-eval-{self.name}-home-"))
+            kept = {f: read_bytes(real / f) for f in self.preset["keep"]}
             for f in self.preset["keep"]:
                 if (real / f).exists():
                     shutil.copy2(real / f, tmp_home)
@@ -156,7 +157,8 @@ class Harness:
             if tmp_home:
                 for f in self.preset["keep"]:
                     # Rotating OAuth tokens may have been refreshed into the copy; keep the real login valid.
-                    if (tmp_home / f).exists() and (tmp_home / f).read_bytes() != read_bytes(real / f):
+                    # Compare with what was copied in, so a parallel job holding the old token doesn't write it back.
+                    if (tmp_home / f).exists() and (tmp_home / f).read_bytes() != kept[f]:
                         shutil.copy2(tmp_home / f, real / f)
                 shutil.rmtree(tmp_home, ignore_errors=True)
         res.update(secs=round(time.time() - start), isolation=isolation, isolated=isolation.startswith("是"))
@@ -554,7 +556,8 @@ def fake_agent():
 def doctor(results, current):
     """Latest saved result per (tool, scenario); 'rerun' when the tool on PATH now reports another version."""
     latest = {}
-    for f in sorted(results.glob("*.md")):  # names start with the date, so later files win
+    stamp = lambda f: (re.findall(r"时间：([\d-]+ [\d:]+)", read(f))[:1] or [""])[0]
+    for f in sorted(results.glob("*.md"), key=lambda f: (stamp(f), f.name)):  # same-day reruns are named -2.md
         text = read(f)
         scen, ver = re.search(r"^# eval · ([\w-]+)", text, re.M), re.search(r"^- 版本：(.+)$", text, re.M)
         for entry in (ver.group(1).split("；") if scen and ver else []):

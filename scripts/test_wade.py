@@ -334,7 +334,9 @@ class Retro(unittest.TestCase):
             {"type": "session.start", "data": {"context": {"cwd": "/x/console"}}},
             {"type": "user.message", "data": {"content": "PR 描述又太 AI 了，发给 a@b.com"}},
             {"type": "user.message", "data": {"content": "", "transformedContent": "<memories>不对</memories>"}},
-            {"type": "user.message", "data": {"content": "看下 CI"}})
+            {"type": "user.message", "data": {"content": "看下 CI"}},
+            {"type": "user.message", "data": {"content": f"不对，{'字' * 270} Q7f9Lk2mZx8RtV4wNb6YhJ3pS5aB1cD2eF3gH4"}},
+            {"type": "user.message", "data": {"content": "还是不对 AKIAIOSFODNN7EXAMPLE wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"}})
         log(".codex/sessions/2026/12/21/r.jsonl",
             {"type": "session_meta", "payload": {"cwd": "/x/docs"}},
             {"type": "response_item", "payload": {"role": "user", "content": [
@@ -348,7 +350,9 @@ class Retro(unittest.TestCase):
             out = quiet(wade.retro, [])
             every = quiet(wade.retro, ["--all"])
         lines = [l for l in out.splitlines() if l[:4].isdigit()]
-        self.assertEqual(len(lines), 3, out)
+        self.assertEqual(len(lines), 5, out)
+        self.assertNotIn("Q7f9Lk2m", out)
+        self.assertIn("还是不对 <token> <secret>", out)
         self.assertIn("copilot console: PR 描述又太 AI 了，发给 <email>", out)
         self.assertIn("codex   docs: 不对，token 是 <token>，在 ~/k", out)
         self.assertIn("claude  site: I said keep it short", out)
@@ -447,14 +451,15 @@ class Eval(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             res = pathlib.Path(d)
             (res / "2026-01-01-trigger-user-codex.md").write_text("# eval · trigger\n\n- 版本：codex:m codex-cli 1.0\n", encoding="utf-8")
-            (res / "2026-02-01-trigger-user-codex.md").write_text("# eval · trigger\n\n- 版本：codex:m codex-cli 2.0\n", encoding="utf-8")
+            (res / "2026-02-01-trigger-user-codex.md").write_text("# eval · trigger\n\n- 时间：2026-02-01 09:00\n- 版本：codex:m codex-cli 1.5\n", encoding="utf-8")
+            (res / "2026-02-01-trigger-user-codex-2.md").write_text("# eval · trigger\n\n- 时间：2026-02-01 10:00\n- 版本：codex:m codex-cli 2.0\n", encoding="utf-8")
             (res / "2026-01-01-relay-user-x.md").write_text("# eval · relay · a → b · via say\n\n- 版本：codex:m codex-cli 1.0；copilot Copilot 1\n", encoding="utf-8")
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
                 code = ev.doctor(res, {"codex": "codex-cli 2.0", "claude": "Claude 1"})
             lines = out.getvalue().splitlines()
             self.assertEqual(code, 1)
-            self.assertIn("ok     codex    trigger   2026-02-01-trigger-user-codex.md", lines)
+            self.assertIn("ok     codex    trigger   2026-02-01-trigger-user-codex-2.md", lines)
             self.assertTrue(any(l.startswith("rerun  codex    relay") for l in lines))
             self.assertIn("none   claude   no saved result", lines)
             self.assertFalse(any("copilot" in l for l in lines))
