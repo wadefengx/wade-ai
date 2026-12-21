@@ -27,18 +27,18 @@
 
 ## Skills
 
-装好后（`python3 scripts/wade.py install`）支持 skills 的工具按描述自动加载；不支持时按下表读文件。
+遇到下表的情况，先读对应的 skill 再回答或动手，不管工具有没有自动加载它。里面是本仓库要照做的具体做法，和通用做法不完全一样。装到本机用 `python3 scripts/wade.py install`。
 
 | 什么时候 | Skill |
 | --- | --- |
-| 修 bug、迁移、发包、看 CI、验收 UI | [verify](skills/verify/SKILL.md) |
-| 排查缺陷或长调查 | [debug](skills/debug/SKILL.md) |
-| 评审 PR、处理评审意见 | [review](skills/review/SKILL.md) |
-| 接力、跨会话、委派子代理 | [handoff](skills/handoff/SKILL.md) |
-| 跨模块、多仓库或要写计划 | [complex](skills/complex/SKILL.md) |
-| 长期需求、契约变更、归档 | [spec](skills/spec/SKILL.md) |
-| 多仓库升级 | [multi-repo](skills/multi-repo/SKILL.md) |
-| 记录与迁移经验 | [sim](skills/sim/SKILL.md) · [记录](memory/sim.md) |
+| 要说「修好了」「通过了」或汇报验证结果，CI 状态看不到，改完要决定验什么 | [verify](skills/verify/SKILL.md) |
+| 排查 bug、偶发失败、本地复现不了、长调查 | [debug](skills/debug/SKILL.md) |
+| 评审 PR 或 diff，处理评审意见，决定还要不要继续修 | [review](skills/review/SKILL.md) |
+| 做不完要交接、接手已有任务、委派给子代理或另一个 Agent | [handoff](skills/handoff/SKILL.md) |
+| 迁移、跨模块或改公开契约，动手前要规划和拆分 | [complex](skills/complex/SKILL.md) |
+| 需求或验收标准变了，写或改规格，归档 | [spec](skills/spec/SKILL.md) |
+| 共享包升级或发布后推到多个仓库 | [multi-repo](skills/multi-repo/SKILL.md) |
+| 同一个问题第二次出现，想沉淀经验，改 Agent 规则要证明变好 | [sim](skills/sim/SKILL.md) · [记录](memory/sim.md) |
 | 复盘会话、找反复纠正 | [retro](skills/retro/SKILL.md) |
 
 工具接入见 [Harness 速查](memory/harnesses.md)，私有知识库见[本地检索](integrations/basic-memory.md)，例子见 [Tags 回归](examples/tags-regression.md)。

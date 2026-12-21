@@ -1,6 +1,6 @@
 ---
 name: debug
-description: 调试流程：固定复现、找对照路径、可推翻的假设、修前失败修后通过。Use this whenever investigating a bug or unexpected behavior — flaky or intermittent failures, bugs you can't reproduce locally or that only users hit, tracing an error to its root cause, or a review comment that claims a bug. 排查缺陷、偶发失败、复现不了时都用它。
+description: 调试流程：固定复现、找对照路径、可推翻的假设、修前失败修后通过。Use this whenever investigating a bug or unexpected behavior — flaky or intermittent failures, bugs you can't reproduce locally or that only users hit, tracing an error to its root cause, or a review comment that claims a bug. It holds specific rules for this setup that differ from general practice, so read it before answering or acting. 排查缺陷、偶发失败、复现不了时都用它。里面有固定复现、可推翻假设和修前失败修后通过的要求。
 ---
 
 # 调试与回归

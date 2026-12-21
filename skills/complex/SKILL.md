@@ -1,6 +1,6 @@
 ---
 name: complex
-description: 复杂任务流程：摸底、spec、计划、分步执行与验证、并行、何时停下来问用户。Use this before starting large or risky work — migrations, changes across several modules, public API or contract changes with downstream consumers, or work expected to span sessions — whenever the question is how to prepare, plan, split or sequence the work. 动手前要规划和拆分的大改动都用它。
+description: 复杂任务流程：摸底、spec、计划、分步执行与验证、并行、何时停下来问用户。Use this before starting large or risky work — migrations, changes across several modules, public API or contract changes with downstream consumers, or work expected to span sessions — whenever the question is how to prepare, plan, split or sequence the work. It holds specific rules for this setup that differ from general practice, so read it before answering or acting. 动手前要规划和拆分的大改动都用它。里面有 spec 必填项、计划顺序和何时停下来问。
 ---
 
 # 复杂任务
