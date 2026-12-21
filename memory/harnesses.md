@@ -28,7 +28,7 @@
 
 也可以只装插件，skills 以 `wade:<名字>` 出现，不带 AGENTS.md。清单在 `.claude-plugin/`（Claude Code 和 Copilot CLI 共用）和 `.codex-plugin/`、`.agents/plugins/`（Codex）。2026-12-21 本机实测：`copilot --plugin-dir` 列出 9 个插件 skill；Codex 从本地市场 `codex plugin add wade@wade-ai` 后会话里能看到 `wade:verify` 等 skill（加 retro 前测的，当时 8 个）。Codex 本地市场的条目要写 `{"source": "local", "path": "./"}`，写成 `url` 会报 `missing plugin.json`。
 
-不点名时会不会自己加载 skill，两者差别很大（`eval.py trigger`，2026-12-21）：Copilot 只靠 description 就 32/32。Codex 的系统提示要求「任务能从中获益」才用 skill，不按关键词或表面相关来用，只装 skills 时 32 次只加载 10 次，改 description 也没用；项目 AGENTS.md 里写一句「遇到下表的情况先读对应的 skill」后是 31/32。见 [SIM-011](sim.md#sim-011)。
+不点名时会不会自己加载 skill，两者差别很大（`eval.py trigger`，2026-12-21）：Copilot 只靠 description 就 32/32。Codex 的系统提示要求「任务能从中获益」才用 skill，不按关键词或表面相关来用，只装 skills 时 32 次只加载 10 次，改 description 也没用；项目 AGENTS.md 里写一句「遇到下表的情况先读对应的 skill」后是 32/32。见 [SIM-011](sim.md#sim-011)。
 
 ## 踩过的坑
 

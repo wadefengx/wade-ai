@@ -2,7 +2,7 @@ import type { Config } from "@docusaurus/types";
 import type * as Preset from "@docusaurus/preset-classic";
 import { themes } from "prism-react-renderer";
 
-import { INCLUDE, REPO, ROOT, githubLinks } from "./src/plugins/docs";
+import { INCLUDE, REPO, ROOT, githubLinks } from "./src/plugins/docs.ts";
 
 const config: Config = {
   title: "wade-ai",

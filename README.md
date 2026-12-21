@@ -76,7 +76,7 @@ py $HOME\ai-kb\wade-ai\scripts\wade.py install
 
 各工具的入口路径、一次性调用方式和踩过的坑，见 [Harness 速查](memory/harnesses.md)。更新：`git -C ~/ai-kb/wade-ai pull --ff-only`。
 
-**只要 skills，用插件装。** 仓库本身也是 Claude Code、Copilot CLI 和 Codex 的插件市场，插件名 `wade`，skills 以 `wade:verify` 这样的名字出现。插件只带 skills，不带每次都加载的 AGENTS.md，所以效果比上面的完整安装弱（[触发评估](#评估)里只装 skills 的 Codex 32 次只加载了 10 次，带 AGENTS.md 时是 31 次）。两种方式选一种，都装会出现两份同样的 skill。
+**只要 skills，用插件装。** 仓库本身也是 Claude Code、Copilot CLI 和 Codex 的插件市场，插件名 `wade`，skills 以 `wade:verify` 这样的名字出现。插件只带 skills，不带每次都加载的 AGENTS.md，所以效果比上面的完整安装弱（[触发评估](#评估)里只装 skills 的 Codex 32 次只加载了 10 次，带 AGENTS.md 时是 32 次）。两种方式选一种，都装会出现两份同样的 skill。
 
 ```bash
 # Copilot CLI
@@ -206,7 +206,7 @@ flowchart LR
 | 组 | 训练题 | 留出题 | 无关请求误加载 |
 | --- | --- | --- | --- |
 | Copilot CLI，只装 skills | 32/32（改前 30/32） | 16/16（改前 16/16） | 0 |
-| Codex，带 AGENTS.md | 31/32（改前 15/32） | 16/16（改前 10/16） | 0 |
+| Codex，带 AGENTS.md | 32/32（改前 15/32） | 16/16（改前 10/16） | 0 |
 | Codex，只装 skills | 10/32（改前 8/32） | 4/16（改前 6/16） | 0 |
 
 ## 维护
@@ -220,7 +220,7 @@ flowchart LR
   F -. 下次用到时复查 .-> P
 ```
 
-- 改规则就是改 Agent 的 harness。改之前在 [memory/sim.md](memory/sim.md) 写下理由和预期，在规则行末用 `〔SIM-xxx〕` 回链，下次用到时回填实测结果。
+- 改规则就是改 Agent 的 harness。改之前在 [memory/sim.md](memory/sim.md) 写下理由、预期和止损线，在规则行末用 `〔SIM-xxx〕` 回链，下次用到时回填实测结果。
 - 提交前运行 `python3 scripts/wade.py check`（相对链接、锚点、入口文件行数、skill 的 frontmatter）和 `python3 scripts/test_wade.py`（脚本自测，含一个按协议工作的假 Agent）。CI 在 Linux、macOS 和 Windows 上都会跑。
 - 改了接力协议或入口，再用真实 harness 跑一次相关的评估，结果提交到 `evals/results/`。升级了 harness 以后运行 `python3 scripts/eval.py doctor`，它会对比本机版本和最近一次结果，列出需要重跑的评估和命令。
 - 公开仓库只放脱敏后可以迁移的内容：不写真实人名、内部链接、客户和账号信息。

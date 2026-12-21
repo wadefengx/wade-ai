@@ -1,5 +1,8 @@
 {
   "extends": "@docusaurus/tsconfig",
-  "compilerOptions": { "strict": true },
+  "compilerOptions": {
+    "strict": true,
+    "allowImportingTsExtensions": true
+  },
   "include": ["src", "docusaurus.config.ts", "sidebars.ts"]
 }

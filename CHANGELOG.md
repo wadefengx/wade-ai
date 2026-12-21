@@ -3,7 +3,7 @@
 ## 2026-12-21 · 自动加载、插件和文档站
 
 - Skills 去掉 `wade-` 前缀（`skills/verify` 等），`wade.py install` 重装时清掉旧链接。仓库同时是 Copilot CLI、Claude Code 和 Codex 的插件，见[只要 skills，用插件装](README.md#本机一次性安装)。
-- 新增 `eval.py trigger`：不点名 skill 的日常请求下，只从日志判断加载了哪个 skill，另有留出题。AGENTS.md 的 skills 表改成「遇到这些情况先读对应 skill」，Codex 带 AGENTS.md 时从 15/32 升到 31/32，留出题从 10/16 升到 16/16；只改 description 对 Codex 没用，Copilot 从 30/32 升到 32/32。见 [SIM-011](memory/sim.md#sim-011)。
+- 新增 `eval.py trigger`：不点名 skill 的日常请求下，只从日志判断加载了哪个 skill，另有留出题。AGENTS.md 的 skills 表改成「遇到这些情况先读对应 skill」，Codex 带 AGENTS.md 时从 15/32 升到 32/32，留出题从 10/16 升到 16/16；只改 description 对 Codex 没用，Copilot 从 30/32 升到 32/32。见 [SIM-011](memory/sim.md#sim-011)。
 - 长的 skill 拆出 `references/`，正文写「该做什么」而不是「别做什么」，规则里的「Wade」都改成「用户」，方便别人用。
 - 新增 [retro](skills/retro/SKILL.md) skill 和 `wade.py retro`：在本机会话记录里找反复出现的纠正，脱敏后整理成 SIM 候选，等用户确认。
 - 新增 `eval.py doctor`：harness 升级后列出需要重跑的评估。SIM 的每次尝试多写一条止损线。
