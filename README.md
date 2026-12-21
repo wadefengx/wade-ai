@@ -160,13 +160,14 @@ mkdir -p .ai/wade-ai && git -C ~/ai-kb/wade-ai archive HEAD | tar -x -C .ai/wade
 | [skills/review/SKILL.md](skills/review/SKILL.md) | 评审与修复循环：分级、一轮怎么算、何时停 |
 | [skills/handoff/SKILL.md](skills/handoff/SKILL.md) | 接力与委派：`.ai/CONTEXT.md` 模板，每一棒开工、过程和收尾，待决定，交给另一个 Agent 时怎么写 |
 | [skills/sim/SKILL.md](skills/sim/SKILL.md) | SIM 方法：什么时候写，怎么写，怎么用旧记录，项目里的 RSI |
+| [skills/retro/SKILL.md](skills/retro/SKILL.md) | 会话复盘：`wade.py retro` 从本机会话记录挑出用户的纠正，归组成 SIM 候选，用户确认后再写 |
 | [memory/sim.md](memory/sim.md) | wade-ai 共享的 SIM 记录，也记录 wade-ai 规则本身的改动 |
 | [ROADMAP.md](ROADMAP.md) | 想清楚但还没做的改进，每项写明为什么、做什么、验收和什么时候做，任何 Agent 都可以认领 |
 | [ponytail.md](ponytail.md) | 实现上的取舍：先理解，再选最省的做法 |
 | [examples/tags-regression.md](examples/tags-regression.md) | 一个从真实入口验收的脱敏案例 |
 | [templates/CONTEXT.md](templates/CONTEXT.md) | 接力板模板，开头自带接力协议 |
 | [memory/harnesses.md](memory/harnesses.md) | Harness 速查：各工具的入口、一次性调用、隔离方式和坑 |
-| [scripts/](scripts/) | `wade.py`：`install` 接入、`start` 只读核对、`relay` 开接力板、`hook` 提交检查、`check` 文档自检；`eval.py` 用真实 harness 做评估；`test_wade.py` 脚本自测 |
+| [scripts/](scripts/) | `wade.py`：`install` 接入、`start` 只读核对、`relay` 开接力板、`hook` 提交检查、`check` 文档自检、`retro` 列出本机会话里的纠正；`eval.py` 用真实 harness 做评估；`test_wade.py` 脚本自测 |
 | [evals/results/](evals/results/) | 评估结果，每次运行一份，含最终接力板和 git log |
 | [archive/](archive/) | 已归档的 [v1](archive/v1-ai-dev-instruction.md)、[Runtime v2](archive/runtime-v2.md) 和当时的[升级记录](archive/2026-08-05-runtime-v2-changelog.md) |
 

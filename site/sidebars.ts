@@ -23,6 +23,7 @@ const sidebars: SidebarsConfig = {
         skill("spec", "需求变更"),
         skill("multi-repo", "多仓库升级"),
         skill("sim", "SIM 自我改进"),
+        skill("retro", "会话复盘"),
       ],
     },
     {

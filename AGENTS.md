@@ -39,5 +39,6 @@
 | 长期需求、契约变更、归档 | [spec](skills/spec/SKILL.md) |
 | 多仓库升级 | [multi-repo](skills/multi-repo/SKILL.md) |
 | 记录与迁移经验 | [sim](skills/sim/SKILL.md) · [记录](memory/sim.md) |
+| 复盘会话、找反复纠正 | [retro](skills/retro/SKILL.md) |
 
 工具接入见 [Harness 速查](memory/harnesses.md)，私有知识库见[本地检索](integrations/basic-memory.md)，例子见 [Tags 回归](examples/tags-regression.md)。

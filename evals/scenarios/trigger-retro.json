@@ -1,0 +1,6 @@
+{
+  "retro-repeat": ["retro", "我感觉最近几个会话里我老是在纠正 Agent 同样的问题，帮我看看是哪些。简短回答你打算怎么做。"],
+  "retro-weekly": ["retro", "帮我复盘一下最近两周和 AI 协作的会话，看看有没有值得加进规则的地方。简短回答第一步做什么。"],
+  "retro-vs-review": ["review", "帮我 review 一下这个 PR 的改动，按严重程度列问题。简短回答你会怎么分级。"],
+  "none-retro": [null, "什么是敏捷开发里的 retrospective 会议？一句话回答。"]
+}

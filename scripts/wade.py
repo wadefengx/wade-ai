@@ -7,8 +7,9 @@
   wade.py hook                install a commit-msg hook that rejects AI attribution in this repo
   wade.py verify PLAN RESULTS --expect SHA  check evidence against a clean checkout
   wade.py check               check docs: relative links, anchors, entry file length
+  wade.py retro [--days N] [--all]  print redacted user corrections from local agent sessions
 """
-import argparse, json, os, pathlib, re, shutil, subprocess, sys
+import argparse, json, os, pathlib, re, shutil, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "AGENTS.md"
@@ -402,6 +403,59 @@ def check():
     print("\n".join(errors) or "docs ok")
     return 1 if errors else 0
 
+# ponytail: keyword cues, not a classifier; the retro skill has the agent judge each hit. Add cues when one is missed.
+CUES = re.compile(r"不对|错了|不是我要|(我|之前|刚才|已经)说过|怎么又|为什么又|又(忘|错|没|犯|漏)|还是(不|没)|别再|不要再|"
+                  r"没必要|太 ?AI|重来|撤回|\bwrong\b|\bagain\b|\bI (said|told)\b|\bnot what I\b", re.I)
+SECRETS = [(re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "<email>"),
+           (re.compile(r"\b(gh[pousr]_|github_pat_|sk-|xox[bp]-)[\w-]{8,}"), "<token>"),
+           (re.compile(r"\b[A-Za-z0-9+_-]{32,}\b"), "<secret>")]
+
+
+def session_texts(path):
+    """(cwd, [user text]) from a Copilot, Codex or Claude Code session log; injected context is skipped."""
+    cwd, texts = "", []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        data, pay = e.get("data") or {}, e.get("payload") or {}
+        cwd = cwd or (data.get("context") or {}).get("cwd") or (e.get("type") == "session_meta" and pay.get("cwd")) or e.get("cwd") or ""
+        if e.get("type") == "user.message":
+            texts.append(data.get("content") or "")
+        elif e.get("type") == "response_item" and pay.get("role") == "user":
+            texts += [c.get("text", "") for c in pay.get("content") or [] if c.get("type") == "input_text"]
+        elif e.get("type") == "user" and isinstance((e.get("message") or {}).get("content"), str):
+            texts.append(e["message"]["content"])
+    return cwd, [t for t in texts if t.strip() and not t.lstrip().startswith(("<", "# AGENTS.md"))]
+
+
+def retro(args):
+    ap = argparse.ArgumentParser(prog="wade.py retro")
+    ap.add_argument("--days", type=int, default=14)
+    ap.add_argument("--all", action="store_true", help="every user message, not only likely corrections")
+    opt = ap.parse_args(args)
+    home, env = pathlib.Path.home(), os.environ.get
+    logs = [("copilot", pathlib.Path(env("COPILOT_HOME") or home / ".copilot"), "session-state/*/events.jsonl"),
+            ("codex", pathlib.Path(env("CODEX_HOME") or home / ".codex"), "sessions/**/*.jsonl"),
+            ("claude", home / ".claude", "projects/*/*.jsonl")]
+    since, hits = time.time() - opt.days * 86400, []
+    for tool, base, pattern in logs:
+        for path in base.glob(pattern):
+            if path.stat().st_mtime < since:
+                continue
+            cwd, texts = session_texts(path)
+            day = time.strftime("%Y-%m-%d", time.localtime(path.stat().st_mtime))
+            for text in texts:
+                if opt.all or CUES.search(text):
+                    text = " ".join(text.split())[:300].replace(str(home), "~")
+                    for pat, repl in SECRETS:
+                        text = pat.sub(repl, text)
+                    hits.append(f"{day} {tool:<7} {pathlib.Path(cwd).name or '-'}: {text}")
+    print("\n".join(sorted(hits)) or f"no matching messages in the last {opt.days} days")
+    print(f"\n{len(hits)} messages · local only; review and redact before sharing")
+    return 0
+
 
 def main(argv):
     cmd, args = (argv[0], argv[1:]) if argv else ("", [])
@@ -419,6 +473,8 @@ def main(argv):
             return 1
     if cmd == "check":
         return check()
+    if cmd == "retro":
+        return retro(args)
     print(__doc__)
     return 2
 

@@ -321,6 +321,42 @@ class Handoff(unittest.TestCase):
         self.cli("start", "--expect", self.sha, code=1)
 
 
+class Retro(unittest.TestCase):
+    def test_corrections_from_each_harness_redacted(self):
+        home = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home, True)
+        def log(rel, *events):
+            path = home / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in events), encoding="utf-8")
+            return path
+        log(".copilot/session-state/a/events.jsonl",
+            {"type": "session.start", "data": {"context": {"cwd": "/x/console"}}},
+            {"type": "user.message", "data": {"content": "PR 描述又太 AI 了，发给 a@b.com"}},
+            {"type": "user.message", "data": {"content": "", "transformedContent": "<memories>不对</memories>"}},
+            {"type": "user.message", "data": {"content": "看下 CI"}})
+        log(".codex/sessions/2026/12/21/r.jsonl",
+            {"type": "session_meta", "payload": {"cwd": "/x/docs"}},
+            {"type": "response_item", "payload": {"role": "user", "content": [
+                {"type": "input_text", "text": "# AGENTS.md instructions\n不对"},
+                {"type": "input_text", "text": f"不对，token 是 ghp_{'a' * 30}，在 {home}/k"}]}})
+        log(".claude/projects/p/s.jsonl", {"type": "user", "cwd": "/x/site", "message": {"content": "I said keep it short"}})
+        old = log(".copilot/session-state/b/events.jsonl", {"type": "user.message", "data": {"content": "错了"}})
+        os.utime(old, (0, 0))
+        env = {"COPILOT_HOME": str(home / ".copilot"), "CODEX_HOME": str(home / ".codex")}
+        with mock.patch.dict(os.environ, env), mock.patch.object(pathlib.Path, "home", return_value=home):
+            out = quiet(wade.retro, [])
+            every = quiet(wade.retro, ["--all"])
+        lines = [l for l in out.splitlines() if l[:4].isdigit()]
+        self.assertEqual(len(lines), 3, out)
+        self.assertIn("copilot console: PR 描述又太 AI 了，发给 <email>", out)
+        self.assertIn("codex   docs: 不对，token 是 <token>，在 ~/k", out)
+        self.assertIn("claude  site: I said keep it short", out)
+        self.assertNotIn("错了", out)
+        self.assertNotIn("<memories>", every)
+        self.assertIn("看下 CI", every)
+
+
 class Eval(unittest.TestCase):
     def run_eval(self, *argv):
         with contextlib.redirect_stdout(io.StringIO()) as out:
