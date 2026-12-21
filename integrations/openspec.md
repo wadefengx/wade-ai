@@ -1,6 +1,6 @@
 # OpenSpec 接入
 
-已有 [OpenSpec](https://github.com/Fission-AI/OpenSpec) 项目先看配置和活动变更。新项目只在确定要维护长期规格时接入，先用临时目录演练。单次修复沿用[调试指南](../skills/wade-debug/SKILL.md)。〔[SIM-009](../memory/sim.md#sim-009)〕
+已有 [OpenSpec](https://github.com/Fission-AI/OpenSpec) 项目先看配置和活动变更。新项目只在确定要维护长期规格时接入，先用临时目录演练。单次修复沿用[调试指南](../skills/debug/SKILL.md)。〔[SIM-009](../memory/sim.md#sim-009)〕
 
 ```mermaid
 flowchart LR
@@ -30,7 +30,7 @@ openspec validate check-tags --strict
 openspec status --change check-tags
 ```
 
-用[验收工具](../templates/VERIFICATION.md)从 JSON 导入场景，回到真实入口核实证据。制品齐全仅代表文档到位。满足[归档条件](../skills/wade-spec/SKILL.md)后在本地运行 `openspec archive check-tags`，再用 `openspec validate --specs --strict` 核对现行规格，检查 Git 差异和保留场景。
+用[验收工具](../templates/VERIFICATION.md)从 JSON 导入场景，回到真实入口核实证据。制品齐全仅代表文档到位。满足[归档条件](../skills/spec/SKILL.md)后在本地运行 `openspec archive check-tags`，再用 `openspec validate --specs --strict` 核对现行规格，检查 Git 差异和保留场景。
 
 ## 两个仓库共享一份规格
 
@@ -44,4 +44,4 @@ openspec new change share-tags --store docs-demo
 
 只在两个空的试验仓库各建一个 `openspec/config.yaml`，内容为 `store: docs-demo`。分别运行 `openspec list`，应看到同一 share-tags。在 Store 填好现行规格后，两边分别运行 `openspec validate --specs --strict` 和 `openspec show tag-validation --json`，比较来源与场景。
 
-不要先运行 init 创建本地规格根再绑定共享根。已有本地规格时先核对归属和冲突，保留原文件。初次试验无需推送。团队采用时单独核对共享仓库访问权限、版本和每个消费方的[验收](../skills/wade-multi-repo/SKILL.md)。
+不要先运行 init 创建本地规格根再绑定共享根。已有本地规格时先核对归属和冲突，保留原文件。初次试验无需推送。团队采用时单独核对共享仓库访问权限、版本和每个消费方的[验收](../skills/multi-repo/SKILL.md)。

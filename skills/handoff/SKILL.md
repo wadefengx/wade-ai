@@ -1,5 +1,5 @@
 ---
-name: wade-handoff
+name: handoff
 description: 接力与委派：.ai/CONTEXT.md 接力板、认领与收尾、待决定、给另一个 Agent 或子代理的任务写法、等待和重派。Use this whenever work won't finish in this session and another session, agent or harness will continue it, when picking up existing work or a .ai/CONTEXT.md, or when delegating part of a task to a subagent or another agent. 交接、接着做、交给子代理时都用它。
 ---
 
@@ -76,7 +76,7 @@ description: 接力与委派：.ai/CONTEXT.md 接力板、认领与收尾、待�
 - 把这一棒里用户的决定和纠正逐条过一遍，确认每一条都写进了「约定」「进度」或「当前状态」，或者写明为什么不写。
 - 更新「当前状态」，写一条接力日志，去掉自己的「进行中」标记。
 - 没提交的改动要在「当前状态」里写明文件和原因。
-- 遇到上一棒的误判、规则缺口或返工，在日志里写一句，满足条件时按 [SIM](../wade-sim/SKILL.md) 记录。
+- 遇到上一棒的误判、规则缺口或返工，在日志里写一句，满足条件时按 [SIM](../sim/SKILL.md) 记录。
 
 ## 交给另一个 Agent
 

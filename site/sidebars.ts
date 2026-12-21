@@ -2,7 +2,7 @@ import type { SidebarsConfig } from "@docusaurus/plugin-content-docs";
 
 const skill = (name: string, label: string) => ({
   type: "doc" as const,
-  id: `skills/wade-${name}/SKILL`,
+  id: `skills/${name}/SKILL`,
   label,
 });
 

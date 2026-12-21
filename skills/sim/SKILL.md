@@ -1,5 +1,5 @@
 ---
-name: wade-sim
+name: sim
 description: SIM（Self-Improvement Memory）：把教训变成有预期、有实测的改进。Use this whenever the same problem or root cause happens a second time, after costly rework or a missed check, when someone wants to capture a lesson so it doesn't recur, or when changing agent rules, skills, tools, CI or harness and needs evidence it got better. 同一个坑又踩了、想沉淀经验、改 Agent 规则时都用它。
 ---
 

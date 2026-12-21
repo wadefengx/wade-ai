@@ -35,10 +35,10 @@ flowchart TD
 
 | 我要做什么 | 从哪里开始 |
 | --- | --- |
-| 修复偶发缺陷、追根因 | [调试与回归](skills/wade-debug/SKILL.md) · [调查记录](templates/FINDINGS.md) |
-| 维护长期需求和变更历史 | [需求变更](skills/wade-spec/SKILL.md) · [OpenSpec 接入](integrations/openspec.md) · [Tags 对照](examples/openspec-workflow.md) |
+| 修复偶发缺陷、追根因 | [调试与回归](skills/debug/SKILL.md) · [调查记录](templates/FINDINGS.md) |
+| 维护长期需求和变更历史 | [需求变更](skills/spec/SKILL.md) · [OpenSpec 接入](integrations/openspec.md) · [Tags 对照](examples/openspec-workflow.md) |
 | 从需求准备验收记录 | [verify 使用说明](templates/VERIFICATION.md) · 支持手工清单和 OpenSpec JSON |
-| 升级公共库和多个消费者 | [跨仓库指南](skills/wade-multi-repo/SKILL.md) · [演练](examples/multi-repo-upgrade.md) |
+| 升级公共库和多个消费者 | [跨仓库指南](skills/multi-repo/SKILL.md) · [演练](examples/multi-repo-upgrade.md) |
 | 查上下游关系、复用工程方法 | [Basic Memory](integrations/basic-memory.md) · [Superpowers 实践](integrations/superpowers.md) |
 
 在目标仓库用独立取得的完整提交号核对验收记录。加 `--prepare` 只生成一份新待填记录。复核时去掉该选项。命令检查版本、环境、场景和证据完整性，仍需人工核实内容。
@@ -69,9 +69,23 @@ py $HOME\ai-kb\wade-ai\scripts\wade.py install
 - 其他工具，找到它的用户级指令文件路径，运行 `wade.py install <路径>`。没有用户级指令文件的（比如 Hermes），见 [Harness 速查](memory/harnesses.md#新工具怎么接)。
 - 建不了软链时（Windows 没开开发者模式），脚本会改为复制并加标记，`git pull` 之后再运行一次 install 就会更新。
 - 重复运行没有副作用。目标位置已经有别的文件时，脚本只提示，不会覆盖。
-- `skills/` 下的每个 skill 会链到 `~/.agents/skills/`（Codex、Copilot CLI 读这里），本机有 `~/.claude`、`~/.hermes` 时也链到它们的 `skills/`。支持 skills 的工具按描述自动加载，用 `copilot skill list` 可以看到 `wade-*`。不支持的工具照 AGENTS.md 里的表读文件。
+- `skills/` 下的每个 skill 会链到 `~/.agents/skills/`（Codex、Copilot CLI 读这里），本机有 `~/.claude`、`~/.hermes` 时也链到它们的 `skills/`。支持 skills 的工具按描述自动加载，用 `copilot skill list` 可以看到 `verify`、`handoff` 等。不支持的工具照 AGENTS.md 里的表读文件。旧版装的 `wade-*` 链接会在重新 install 时清掉。
 
 各工具的入口路径、一次性调用方式和踩过的坑，见 [Harness 速查](memory/harnesses.md)。更新：`git -C ~/ai-kb/wade-ai pull --ff-only`。
+
+**只要 skills，用插件装。** 仓库本身也是 Claude Code、Copilot CLI 和 Codex 的插件市场，插件名 `wade`，skills 以 `wade:verify` 这样的名字出现。插件只带 skills，不带每次都加载的 AGENTS.md，所以效果比上面的完整安装弱（[触发评估](#评估)里只有 skills 的 Codex 命中率明显更低）。两种方式选一种，都装会出现两份同样的 skill。
+
+```bash
+# Copilot CLI
+copilot plugin marketplace add wadefengx/wade-ai
+copilot plugin install wade@wade-ai
+# Codex
+codex plugin marketplace add wadefengx/wade-ai
+codex plugin add wade@wade-ai
+# Claude Code（在会话里）
+/plugin marketplace add wadefengx/wade-ai
+/plugin install wade@wade-ai
+```
 
 **接入自检。** 新工具、工具升级或换机器后，跑一次 `python3 ~/ai-kb/wade-ai/scripts/eval.py entry <harness>`，见下面的[评估](#评估)。
 
@@ -118,7 +132,7 @@ sequenceDiagram
   Note over B: 板上标着别人「进行中」的项，接手的 Agent 跳过
 ```
 
-- 让 Agent 读到它的三种方式（开场一句话、项目指令文件、用户级入口）和每一棒的做法，见[接力与交接](skills/wade-handoff/SKILL.md)。
+- 让 Agent 读到它的三种方式（开场一句话、项目指令文件、用户级入口）和每一棒的做法，见[接力与交接](skills/handoff/SKILL.md)。
 
 ### 提交前拦下 AI 署名（可选）
 
@@ -141,11 +155,11 @@ mkdir -p .ai/wade-ai && git -C ~/ai-kb/wade-ai archive HEAD | tar -x -C .ai/wade
 | 文件 | 内容 |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | 入口：授权和沟通、开工与验收、接力和共享工作区，以及 skills 索引 |
-| [skills/wade-verify/SKILL.md](skills/wade-verify/SKILL.md) | 验证与回归：按变更类型怎么验，什么证据能证明什么，常见误判 |
-| [skills/wade-complex/SKILL.md](skills/wade-complex/SKILL.md) | 复杂任务：spec、计划、并行和子代理、何时停下来问 |
-| [skills/wade-review/SKILL.md](skills/wade-review/SKILL.md) | 评审与修复循环：分级、一轮怎么算、何时停 |
-| [skills/wade-handoff/SKILL.md](skills/wade-handoff/SKILL.md) | 接力与委派：`.ai/CONTEXT.md` 模板，每一棒开工、过程和收尾，待决定，交给另一个 Agent 时怎么写 |
-| [skills/wade-sim/SKILL.md](skills/wade-sim/SKILL.md) | SIM 方法：什么时候写，怎么写，怎么用旧记录，项目里的 RSI |
+| [skills/verify/SKILL.md](skills/verify/SKILL.md) | 验证与回归：按变更类型怎么验，什么证据能证明什么，常见误判 |
+| [skills/complex/SKILL.md](skills/complex/SKILL.md) | 复杂任务：spec、计划、并行和子代理、何时停下来问 |
+| [skills/review/SKILL.md](skills/review/SKILL.md) | 评审与修复循环：分级、一轮怎么算、何时停 |
+| [skills/handoff/SKILL.md](skills/handoff/SKILL.md) | 接力与委派：`.ai/CONTEXT.md` 模板，每一棒开工、过程和收尾，待决定，交给另一个 Agent 时怎么写 |
+| [skills/sim/SKILL.md](skills/sim/SKILL.md) | SIM 方法：什么时候写，怎么写，怎么用旧记录，项目里的 RSI |
 | [memory/sim.md](memory/sim.md) | wade-ai 共享的 SIM 记录，也记录 wade-ai 规则本身的改动 |
 | [ROADMAP.md](ROADMAP.md) | 想清楚但还没做的改进，每项写明为什么、做什么、验收和什么时候做，任何 Agent 都可以认领 |
 | [ponytail.md](ponytail.md) | 实现上的取舍：先理解，再选最省的做法 |

@@ -44,20 +44,30 @@ class Install(unittest.TestCase):
         with mock.patch.dict(os.environ, env), mock.patch.object(pathlib.Path, "home", return_value=self.home):
             for var in ("CODEX_HOME", "COPILOT_HOME", "DSH_HOME", "XDG_CONFIG_HOME"):
                 os.environ.pop(var, None)
+            agents = self.home / ".agents" / "skills"
+            agents.mkdir(parents=True)
+            try:
+                (agents / "wade-verify").symlink_to(wade.ROOT / "skills" / "wade-verify", target_is_directory=True)
+            except OSError:  # Windows without symlink rights gets a marked copy
+                (agents / "wade-verify").mkdir()
+                (agents / "wade-verify" / wade.SKILL_MARK).touch()
+            (agents / "theirs").mkdir()
             out = quiet(wade.install, [])
             self.assertIn("skip", out)
+            self.assertFalse(os.path.lexists(agents / "wade-verify"))
+            self.assertTrue((agents / "theirs").is_dir())
             self.assertTrue((self.home / ".codex" / "AGENTS.md").exists())
             self.assertFalse((self.home / ".copilot").exists())
             imp = (self.home / ".claude" / "CLAUDE.md").read_text(encoding="utf-8").strip()
             self.assertTrue(imp.startswith("@"))
             self.assertIn("ok", quiet(wade.install, []).splitlines()[0])
             for tool in (".agents", ".claude"):
-                self.assertTrue((self.home / tool / "skills" / "wade-handoff" / "SKILL.md").is_file())
+                self.assertTrue((self.home / tool / "skills" / "handoff" / "SKILL.md").is_file())
             self.assertFalse((self.home / ".hermes").exists())
 
     def test_skill_copy_fallback_and_foreign_folder(self):
-        src = wade.ROOT / "skills" / "wade-verify"
-        t = self.home / "skills" / "wade-verify"
+        src = wade.ROOT / "skills" / "verify"
+        t = self.home / "skills" / "verify"
         with mock.patch.object(pathlib.Path, "symlink_to", side_effect=OSError("no privilege")):
             self.assertIn("copy", quiet(wade.place_skill, t, src))
             (t / "SKILL.md").write_text("stale", encoding="utf-8")

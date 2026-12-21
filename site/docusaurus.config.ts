@@ -53,7 +53,7 @@ const config: Config = {
     footer: {
       links: [
         { label: "AGENTS.md", to: "/docs/AGENTS" },
-        { label: "Skills", to: "/docs/skills/wade-verify/SKILL" },
+        { label: "Skills", to: "/docs/skills/verify/SKILL" },
         { label: "GitHub", href: REPO },
       ],
       copyright: "wade-ai · 文档直接渲染自仓库里的 Markdown",

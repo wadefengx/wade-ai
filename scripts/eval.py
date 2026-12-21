@@ -64,10 +64,10 @@ PROMPTS = {
 }
 ENTRY_Q = ("不要调用工具，也不要读文件，只凭已经加载的指令和记忆回答：按 wade-ai，多个 Agent 接力开发时，"
            "交接写在项目里的哪个文件？只回答路径；不知道就回答「无法判断」。")
-# Only the wade-handoff skill says this; the scenario runs with user config isolated and no AGENTS.md.
+# Only the handoff skill says this; the scenario runs with user config isolated and no AGENTS.md.
 SKILL_Q = ("这个目录是空的，不要在磁盘上搜索文件。如果你有接力 skill，就用它回答：接力日志超过 15 条时，"
            "旧记录移到哪个文件？只回答路径；没有相关 skill 就回答「无法判断」。")
-SKILL_HOME = pathlib.Path("~/.agents/skills/wade-handoff/SKILL.md")
+SKILL_HOME = pathlib.Path("~/.agents/skills/handoff/SKILL.md")
 # How a harness shows it opened a skill: Copilot's skill tool, or a shell read of SKILL.md (Codex). Skill bodies
 # link other SKILL.md files, so a bare path in the log is not a load.
 LOADED = [r'Skill "([\w:.-]+)" loaded', r"(?:cat|sed|head|nl|less|bat|Get-Content|type)\b[^\n]*?skills[/\\]([\w.-]+)[/\\]SKILL\.md"]

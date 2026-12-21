@@ -1,5 +1,5 @@
 ---
-name: wade-verify
+name: verify
 description: 验证与回归：按影响验证、什么证据能证明什么、多版本并存时怎么核对、怎么报告通过/失败/跳过/未运行/受阻。Use this whenever you are about to claim something is fixed, done, passing or verified, or to report test or CI results (including when CI status can't be read), and whenever deciding what to verify after a bug fix, refactor, upgrade, migration, package release or UI change. 改完要验证或汇报结果时都用它。
 ---
 

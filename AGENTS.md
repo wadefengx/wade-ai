@@ -21,9 +21,9 @@
 
 - 先读指定的接力板，未指定时用 `python3 ~/ai-kb/wade-ai/scripts/wade.py start` 定位 `.ai/CONTEXT.md`；有多个候选时先确认，不按新旧猜。用 `git status`、`git log` 核对后接手，每完成一项写回板子。
 - 认领写明 harness、模型和时间，它就是这次尝试的编号；认领被换掉后不再勾选那项。`待决定` 里未答的项卡住的工作不认领，第一份答复为准，冲突时标出来问用户。
-- 交给别人做时说清是交出去还是要汇报，写明目标、范围、权限、证据和停止条件，细则见[接力与委派](skills/wade-handoff/SKILL.md)。
+- 交给别人做时说清是交出去还是要汇报，写明目标、范围、权限、证据和停止条件，细则见[接力与委派](skills/handoff/SKILL.md)。
 - 同一目录可能有人在改，不动非本任务的文件。不对别人的路径用 `git reset --hard`、`git clean`、`git checkout -- .`、`git stash`、`rm -rf`。不建 git worktree：隔离用临时目录或单独 clone；多个 Agent 共用一个 clone 时分开文件，只由一个提交。
-- 反复出错、代价大的返工或改了规则和工具时，按 [SIM](skills/wade-sim/SKILL.md) 记录理由、验证前预期和实测。
+- 反复出错、代价大的返工或改了规则和工具时，按 [SIM](skills/sim/SKILL.md) 记录理由、验证前预期和实测。
 
 ## Skills
 
@@ -31,13 +31,13 @@
 
 | 什么时候 | Skill |
 | --- | --- |
-| 修 bug、迁移、发包、看 CI、验收 UI | [wade-verify](skills/wade-verify/SKILL.md) |
-| 排查缺陷或长调查 | [wade-debug](skills/wade-debug/SKILL.md) |
-| 评审 PR、处理评审意见 | [wade-review](skills/wade-review/SKILL.md) |
-| 接力、跨会话、委派子代理 | [wade-handoff](skills/wade-handoff/SKILL.md) |
-| 跨模块、多仓库或要写计划 | [wade-complex](skills/wade-complex/SKILL.md) |
-| 长期需求、契约变更、归档 | [wade-spec](skills/wade-spec/SKILL.md) |
-| 多仓库升级 | [wade-multi-repo](skills/wade-multi-repo/SKILL.md) |
-| 记录与迁移经验 | [wade-sim](skills/wade-sim/SKILL.md) · [记录](memory/sim.md) |
+| 修 bug、迁移、发包、看 CI、验收 UI | [verify](skills/verify/SKILL.md) |
+| 排查缺陷或长调查 | [debug](skills/debug/SKILL.md) |
+| 评审 PR、处理评审意见 | [review](skills/review/SKILL.md) |
+| 接力、跨会话、委派子代理 | [handoff](skills/handoff/SKILL.md) |
+| 跨模块、多仓库或要写计划 | [complex](skills/complex/SKILL.md) |
+| 长期需求、契约变更、归档 | [spec](skills/spec/SKILL.md) |
+| 多仓库升级 | [multi-repo](skills/multi-repo/SKILL.md) |
+| 记录与迁移经验 | [sim](skills/sim/SKILL.md) · [记录](memory/sim.md) |
 
 工具接入见 [Harness 速查](memory/harnesses.md)，私有知识库见[本地检索](integrations/basic-memory.md)，例子见 [Tags 回归](examples/tags-regression.md)。

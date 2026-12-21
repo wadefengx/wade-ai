@@ -1,0 +1,5 @@
+{
+  "name": "wade-ai",
+  "owner": { "name": "Wade Feng", "url": "https://github.com/wadefengx" },
+  "plugins": [{ "name": "wade", "description": "Rules and skills for working with AI coding agents: verify against the real entry point, hand off between agents, review, debug, and record what changed and why.", "source": "./" }]
+}

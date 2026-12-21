@@ -1,11 +1,11 @@
 ---
-name: wade-complex
+name: complex
 description: 复杂任务流程：摸底、spec、计划、分步执行与验证、并行、何时停下来问用户。Use this before starting large or risky work — migrations, changes across several modules, public API or contract changes with downstream consumers, or work expected to span sessions — whenever the question is how to prepare, plan, split or sequence the work. 动手前要规划和拆分的大改动都用它。
 ---
 
 # 复杂任务
 
-长期契约按[需求变更](../wade-spec/SKILL.md)管理。已有可执行清单时直接补齐依赖和验收。跨库见[多仓库升级](../wade-multi-repo/SKILL.md)。〔[SIM-009](../../memory/sim.md#sim-009)〕
+长期契约按[需求变更](../spec/SKILL.md)管理。已有可执行清单时直接补齐依赖和验收。跨库见[多仓库升级](../multi-repo/SKILL.md)。〔[SIM-009](../../memory/sim.md#sim-009)〕
 
 适用场景：跨模块、改公开契约、数据迁移、涉及多个仓库、要多个 Agent 并行，或者预计要跨会话的任务。小改动按 [AGENTS.md](../../AGENTS.md) 直接做。
 
@@ -61,10 +61,10 @@ description: 复杂任务流程：摸底、spec、计划、分步执行与验证
 
 ## 评审和交付
 
-- 交付前对照 spec 逐条核对验收标准，按[验证与回归](../wade-verify/SKILL.md)报告每项的状态。
-- 自审或模拟维护者评审时，按[评审与修复循环](../wade-review/SKILL.md)控制轮数。
-- 预计要跨会话时，从第一天开始维护[交接](../wade-handoff/SKILL.md)文件。
-- 结束时检查有没有要写进 [SIM](../wade-sim/SKILL.md) 的经验：返工、误判、对规则或工具的改动。
+- 交付前对照 spec 逐条核对验收标准，按[验证与回归](../verify/SKILL.md)报告每项的状态。
+- 自审或模拟维护者评审时，按[评审与修复循环](../review/SKILL.md)控制轮数。
+- 预计要跨会话时，从第一天开始维护[交接](../handoff/SKILL.md)文件。
+- 结束时检查有没有要写进 [SIM](../sim/SKILL.md) 的经验：返工、误判、对规则或工具的改动。
 
 ## 何时停下来问用户
 

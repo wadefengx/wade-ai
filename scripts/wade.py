@@ -115,11 +115,18 @@ def install(paths):
             say("skip", f"{tool_home / rel} (tool not installed)")
     # ~/.agents/skills is read by Codex and Copilot CLI; Claude Code and Hermes use their own folders.
     homes = [home / ".agents" / "skills"] + [home / t / "skills" for t in (".claude", ".hermes") if (home / t).is_dir()]
+    srcs = sorted(p.parent for p in (ROOT / "skills").glob("*/SKILL.md"))
     for skills in homes:
-        for src in sorted(p.parent for p in (ROOT / "skills").glob("*/SKILL.md")):
+        for old in sorted(skills.iterdir()) if skills.is_dir() else []:
+            # Skills were once named wade-*; drop our links and copies that no longer match a skill.
+            ours = os.readlink(old).startswith(str(ROOT / "skills")) if old.is_symlink() else (old / SKILL_MARK).exists()
+            if ours and old.name not in {s.name for s in srcs}:
+                old.unlink() if old.is_symlink() else shutil.rmtree(old)
+                say("drop", f"{old} (renamed)")
+        for src in srcs:
             place_skill(skills / src.name, src)
     if (home / ".hermes").is_dir():
-        say("note", "Hermes has no user-level instruction file; it reads the project AGENTS.md (see skills/wade-handoff)")
+        say("note", "Hermes has no user-level instruction file; it reads the project AGENTS.md (see skills/handoff)")
     return 0
 
 
@@ -355,7 +362,7 @@ def hook():
 
 
 HTML_TAGS = {"br", "details", "summary", "sub", "sup", "kbd", "img", "a", "p", "b", "i"}
-LIMITS = {"AGENTS.md": 80, "skills/wade-complex/SKILL.md": 120}
+LIMITS = {"AGENTS.md": 80, "skills/complex/SKILL.md": 120}
 
 
 def slug(heading):

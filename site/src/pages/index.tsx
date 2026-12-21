@@ -27,12 +27,12 @@ const PARTS = [
   {
     title: "Skills",
     body: "验证、调试、评审、接力、复杂任务等 8 个 skill，按描述自动加载，不占常驻上下文。",
-    to: "/docs/skills/wade-verify/SKILL",
+    to: "/docs/skills/verify/SKILL",
   },
   {
     title: "接力板",
     body: "一个 .ai/CONTEXT.md 加 git。Codex 做一半，Copilot 接着做，换哪个 harness 都能接上。",
-    to: "/docs/skills/wade-handoff/SKILL",
+    to: "/docs/skills/handoff/SKILL",
   },
   {
     title: "评估",

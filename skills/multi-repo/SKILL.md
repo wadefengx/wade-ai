@@ -1,5 +1,5 @@
 ---
-name: wade-multi-repo
+name: multi-repo
 description: 多仓库升级：生产者先验、正式包干净安装、逐库验收与回退。Use this whenever a shared package, library or SDK is upgraded or published and several consumer repositories must adopt it — ordering the rollout, replacing local links with the published version, and verifying each consumer. To plan a contract change itself, use complex first. 共享包升级并推到多个仓库时用它。
 ---
 

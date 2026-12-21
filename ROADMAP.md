@@ -1,6 +1,6 @@
 # 路线图
 
-这里记录方向已经想清楚、但还没做的事。每一项都能单独接手：任何 harness 的 Agent 选一项，按[接力](skills/wade-handoff/SKILL.md)开板认领，改规则前按 [SIM](skills/wade-sim/SKILL.md) 写下验证前预期，做完把状态改成「完成」并附 PR。改变范围或代价大的取舍先问用户。
+这里记录方向已经想清楚、但还没做的事。每一项都能单独接手：任何 harness 的 Agent 选一项，按[接力](skills/handoff/SKILL.md)开板认领，改规则前按 [SIM](skills/sim/SKILL.md) 写下验证前预期，做完把状态改成「完成」并附 PR。改变范围或代价大的取舍先问用户。
 
 状态：`TBD` 未开始 · `进行中` 有人认领（写上 harness 和日期）· `完成` 附 PR · `放弃` 写原因。
 

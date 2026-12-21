@@ -17,7 +17,7 @@
 ## 2026-12-17 · 换账号和工作树时的接力
 
 - 新增 [wade.py start](README.md#接手已有任务)，支持指定外部接力板和核对预期提交。建板前也会查上层工作区、主工作树和已有的 `CONTEXT.md`。遇到多份候选或失效的接力板链接时停止。
-- [接力协议](skills/wade-handoff/SKILL.md#换账号或工作树时怎么接)把当前授权、已确认决定、待确认项和验证版本分开记录。补充了发布包、预览、设计、CI 和部署的[核对方法](skills/wade-verify/SKILL.md#多个版本同时存在时)。见 [SIM-008](memory/sim.md#sim-008)。
+- [接力协议](skills/handoff/SKILL.md#换账号或工作树时怎么接)把当前授权、已确认决定、待确认项和验证版本分开记录。补充了发布包、预览、设计、CI 和部署的[核对方法](skills/verify/SKILL.md#多个版本同时存在时)。见 [SIM-008](memory/sim.md#sim-008)。
 
 ## 2026-11-27 · 评估器和跨平台
 
@@ -32,7 +32,7 @@
 
 - 结构扁平化：`.ai/playbooks` 和 `.ai/examples` 移到根目录下的 `playbooks/` 和 `examples/`；v1、Runtime v2 和当时的升级记录移到 `archive/`。
 - AGENTS.md 增加：授权和沟通的默认值，行为保持型改动的验收要求，提交前逐个核对文件，多 Agent 接力和共享工作区的规则。
-- 新增 playbook：[复杂任务](skills/wade-complex/SKILL.md)（取代 Runtime v2）、[评审与修复循环](skills/wade-review/SKILL.md)、[接力与交接](skills/wade-handoff/SKILL.md)。
+- 新增 playbook：[复杂任务](skills/complex/SKILL.md)（取代 Runtime v2）、[评审与修复循环](skills/review/SKILL.md)、[接力与交接](skills/handoff/SKILL.md)。
 - 验证与回归增加：行为保持型变更和跨平台两行，「什么能证明什么」的证据表，常见误判。
 - SIM：方法里加了编号、验证前预期的写法、迁移判断、读旧记录的步骤，以及项目里的 RSI；新增共享记录 [memory/sim.md](memory/sim.md)，把这次对规则的改动作为 SIM-002 到 SIM-005 记下来，等待实测回填。
 - Ponytail 成为唯一版本，补上「先理解再选做法」和「留一个可运行的检查」。

@@ -1,5 +1,5 @@
 ---
-name: wade-review
+name: review
 description: 评审与修复循环：评审范围、分级（阻断/应修/细节/问题）、轮数和停止条件。Use this whenever reviewing a PR, diff or branch, including acting as a maintainer, and whenever addressing review comments on your own PR or deciding whether to keep fixing after several rounds. 评审或处理评审意见时都用它。
 ---
 
