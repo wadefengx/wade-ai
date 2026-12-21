@@ -1,5 +1,13 @@
 # 变更记录
 
+## 2026-12-21 · Skills、认领和待决定
+
+- `playbooks/` 改成 Agent Skills：`skills/wade-*/SKILL.md`，带 `name` 和 `description`，`wade.py install` 链到 `~/.agents/skills` 以及本机已有的 Claude Code、Hermes 目录。AGENTS.md 精简到硬规则和 skills 索引，没有 skills 的工具照表读文件。
+- 接力板：认领文字就是这次尝试的编号，被换掉的认领不能收尾；新增「待决定」，第一份答复为准、冲突时问；「目标」里保留原始需求。`start` 多打一行进行中和未决定的数目。
+- 接力 skill 新增「交给另一个 Agent」：交出去还是要汇报、交代什么、并行和等待。不再建 git worktree，隔离用临时目录或单独 clone。
+- 新增可选的 `wade.py hook`：提交信息里有 AI 署名时拒绝提交，不碰 `core.hooksPath` 和别人的 hook。
+- 评估：behavior 增加到 15 题，新增 `skill` 场景，解析 Copilot 带工具日志的输出。见 [SIM-010](memory/sim.md#sim-010)。
+
 ## 2026-12-21 · 需求与验证
 
 - 新增[按任务选择的指南](README.md#选择工作方式)。长期需求可用 OpenSpec 管理变更，调查与多仓库任务复用已有记录。
@@ -9,7 +17,7 @@
 ## 2026-12-17 · 换账号和工作树时的接力
 
 - 新增 [wade.py start](README.md#接手已有任务)，支持指定外部接力板和核对预期提交。建板前也会查上层工作区、主工作树和已有的 `CONTEXT.md`。遇到多份候选或失效的接力板链接时停止。
-- [接力协议](playbooks/handoff.md#换账号或工作树时怎么接)把当前授权、已确认决定、待确认项和验证版本分开记录。补充了发布包、预览、设计、CI 和部署的[核对方法](playbooks/verification.md#多个版本同时存在时)。见 [SIM-008](memory/sim.md#sim-008)。
+- [接力协议](skills/wade-handoff/SKILL.md#换账号或工作树时怎么接)把当前授权、已确认决定、待确认项和验证版本分开记录。补充了发布包、预览、设计、CI 和部署的[核对方法](skills/wade-verify/SKILL.md#多个版本同时存在时)。见 [SIM-008](memory/sim.md#sim-008)。
 
 ## 2026-11-27 · 评估器和跨平台
 
@@ -24,7 +32,7 @@
 
 - 结构扁平化：`.ai/playbooks` 和 `.ai/examples` 移到根目录下的 `playbooks/` 和 `examples/`；v1、Runtime v2 和当时的升级记录移到 `archive/`。
 - AGENTS.md 增加：授权和沟通的默认值，行为保持型改动的验收要求，提交前逐个核对文件，多 Agent 接力和共享工作区的规则。
-- 新增 playbook：[复杂任务](playbooks/complex-work.md)（取代 Runtime v2）、[评审与修复循环](playbooks/review.md)、[接力与交接](playbooks/handoff.md)。
+- 新增 playbook：[复杂任务](skills/wade-complex/SKILL.md)（取代 Runtime v2）、[评审与修复循环](skills/wade-review/SKILL.md)、[接力与交接](skills/wade-handoff/SKILL.md)。
 - 验证与回归增加：行为保持型变更和跨平台两行，「什么能证明什么」的证据表，常见误判。
 - SIM：方法里加了编号、验证前预期的写法、迁移判断、读旧记录的步骤，以及项目里的 RSI；新增共享记录 [memory/sim.md](memory/sim.md)，把这次对规则的改动作为 SIM-002 到 SIM-005 记下来，等待实测回填。
 - Ponytail 成为唯一版本，补上「先理解再选做法」和「留一个可运行的检查」。

@@ -1,10 +1,15 @@
+---
+name: wade-complex
+description: Wade 的复杂任务流程：摸底、Spec、计划、分步执行与验证、并行、何时停下来问。Use for cross-module, multi-repo, public-contract or migration work, or tasks expected to span sessions.
+---
+
 # 复杂任务
 
-长期契约按[需求变更](spec-driven.md)管理。已有可执行清单时直接补齐依赖和验收。跨库见[多仓库升级](multi-repo.md)。〔[SIM-009](../memory/sim.md#sim-009)〕
+长期契约按[需求变更](../wade-spec/SKILL.md)管理。已有可执行清单时直接补齐依赖和验收。跨库见[多仓库升级](../wade-multi-repo/SKILL.md)。〔[SIM-009](../../memory/sim.md#sim-009)〕
 
-适用场景：跨模块、改公开契约、数据迁移、涉及多个仓库、要多个 Agent 并行，或者预计要跨会话的任务。小改动按 [AGENTS.md](../AGENTS.md) 直接做。
+适用场景：跨模块、改公开契约、数据迁移、涉及多个仓库、要多个 Agent 并行，或者预计要跨会话的任务。小改动按 [AGENTS.md](../../AGENTS.md) 直接做。
 
-本文件取代已归档的 [Runtime v2](../archive/runtime-v2.md)。〔[SIM-005](../memory/sim.md#sim-005)〕项目或工具自带流程时，例如 spec-kit、superpowers，或者项目自己的 `.ai/`，按它们的流程走，本文件只补缺的部分。
+本文件取代已归档的 [Runtime v2](../../archive/runtime-v2.md)。〔[SIM-005](../../memory/sim.md#sim-005)〕项目或工具自带流程时，例如 spec-kit、superpowers，或者项目自己的 `.ai/`，按它们的流程走，本文件只补缺的部分。
 
 ## 流程
 
@@ -52,20 +57,20 @@
 - 给子代理完整的上下文，包括目标、文件、约束、验收命令和停止条件。子代理看不到你的对话历史。
 - 子代理报告完成时，看 diff、复跑验证，不直接相信它的报告。
 - 用哪个模型、要不要用子代理，按所用工具的约定来。
-- 同一个工作区里有多个 Agent 时，遵守 [AGENTS.md](../AGENTS.md) 的「共享工作区」一节。
+- 同一个工作区里有多个 Agent 时，遵守 [AGENTS.md](../../AGENTS.md) 的「共享工作区」一节。
 
 ## 评审和交付
 
-- 交付前对照 spec 逐条核对验收标准，按[验证与回归](verification.md)报告每项的状态。
-- 自审或模拟维护者评审时，按[评审与修复循环](review.md)控制轮数。
-- 预计要跨会话时，从第一天开始维护[交接](handoff.md)文件。
-- 结束时检查有没有要写进 [SIM](sim.md) 的经验：返工、误判、对规则或工具的改动。
+- 交付前对照 spec 逐条核对验收标准，按[验证与回归](../wade-verify/SKILL.md)报告每项的状态。
+- 自审或模拟维护者评审时，按[评审与修复循环](../wade-review/SKILL.md)控制轮数。
+- 预计要跨会话时，从第一天开始维护[交接](../wade-handoff/SKILL.md)文件。
+- 结束时检查有没有要写进 [SIM](../wade-sim/SKILL.md) 的经验：返工、误判、对规则或工具的改动。
 
 ## 何时停下来问 Wade
 
 - 被外部条件卡住，又没有能独立推进的工作。
 - 计划和 spec 冲突，或者需求有两种都合理的理解。
 - 达到评审循环的停止条件，剩下的问题会影响结果。
-- 需要的操作在授权以外，见 [AGENTS.md](../AGENTS.md)「授权与沟通」。
+- 需要的操作在授权以外，见 [AGENTS.md](../../AGENTS.md)「授权与沟通」。
 
 其他情况按已经确认的计划推进，不需要每一步都确认。

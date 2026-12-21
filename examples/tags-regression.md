@@ -21,4 +21,4 @@
 
 第一次为了零漏检，另写了一套按 CI 事件、子模块和容器挂载计算的变更范围，代码量膨胀，最后撤回。第二次改成所有检查共用一份清单，空、缺失、出错三种状态分开表达，保留下来。两次尝试的理由、实测和迁移判断见 [SIM-001](../memory/sim.md#sim-001)。这个案例的评审循环本身也留下了一条经验，见 [SIM-002](../memory/sim.md#sim-002)。
 
-关联：[验证与回归](../playbooks/verification.md) · [评审与修复循环](../playbooks/review.md)
+关联：[验证与回归](../skills/wade-verify/SKILL.md) · [评审与修复循环](../skills/wade-review/SKILL.md)

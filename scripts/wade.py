@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """wade-ai helper, standard library only (macOS, Linux, Windows).
 
-  wade.py install [PATH ...]  link AGENTS.md into user-level instruction entries
+  wade.py install [PATH ...]  link AGENTS.md and skills into user-level tool entries
   wade.py start [--expect SHA] [--board PATH]  show checkout and board without writing
   wade.py relay [NAME]        create .ai/CONTEXT.md (relay board) in the current git project
+  wade.py hook                install a commit-msg hook that rejects AI attribution in this repo
   wade.py verify PLAN RESULTS --expect SHA  check evidence against a clean checkout
   wade.py check               check docs: relative links, anchors, entry file length
 """
-import argparse, json, os, pathlib, re, subprocess, sys
+import argparse, json, os, pathlib, re, shutil, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "AGENTS.md"
 COPY_MARK = "<!-- wade-ai copy of "
+SKILL_MARK = ".wade-ai-copy"
+HOOK = ROOT / "scripts" / "hooks" / "commit-msg"
 
 
 def say(tag, msg):
@@ -46,6 +49,29 @@ def place(target):
 
 def copy_text():
     return f"{COPY_MARK}{SRC.as_posix()}; rerun wade.py install after git pull -->\n" + SRC.read_text(encoding="utf-8")
+
+
+def place_skill(target, src):
+    """Symlink a skill folder; same fallback as place() with a marker file inside the copy."""
+    if target.is_symlink():
+        if target.resolve() == src.resolve():
+            return say("ok", target)
+        return say("WARN", f"{target} links elsewhere; left untouched")
+    if target.exists():
+        if not (target / SKILL_MARK).exists():
+            return say("WARN", f"{target} exists; left untouched")
+        shutil.rmtree(target)
+        shutil.copytree(src, target)
+        (target / SKILL_MARK).touch()
+        return say("update", f"{target} (copy)")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        target.symlink_to(src, target_is_directory=True)
+        say("link", f"{target} -> {src}")
+    except OSError:
+        shutil.copytree(src, target)
+        (target / SKILL_MARK).touch()
+        say("copy", f"{target} (rerun install after git pull)")
 
 
 def claude_import(home):
@@ -87,8 +113,13 @@ def install(paths):
             place(tool_home / rel)
         else:
             say("skip", f"{tool_home / rel} (tool not installed)")
+    # ~/.agents/skills is read by Codex and Copilot CLI; Claude Code and Hermes use their own folders.
+    homes = [home / ".agents" / "skills"] + [home / t / "skills" for t in (".claude", ".hermes") if (home / t).is_dir()]
+    for skills in homes:
+        for src in sorted(p.parent for p in (ROOT / "skills").glob("*/SKILL.md")):
+            place_skill(skills / src.name, src)
     if (home / ".hermes").is_dir():
-        say("note", "Hermes has no user-level instruction file; it reads the project AGENTS.md (see playbooks/handoff.md)")
+        say("note", "Hermes has no user-level instruction file; it reads the project AGENTS.md (see skills/wade-handoff)")
     return 0
 
 
@@ -153,10 +184,21 @@ def start(args):
     else:
         print("no Git working tree")
     print(f"board {board or '(none found)'}")
+    if board:
+        # Counts only; the board itself stays private.
+        text = board.read_text(encoding="utf-8", errors="replace")
+        busy = sum("进行中：" in row for row in section(text, "进度").splitlines())
+        gates = len(re.findall(r"^- \[ \]", section(text, "待决定"), flags=re.M))
+        print(f"todo  {busy} in progress, {gates} open decisions")
     if expected and (expected.lower() != head or not clean):
         print(f"STOP  expected a clean checkout at {expected}")
         return 1
     return 0
+
+
+def section(text, name):
+    match = re.search(rf"^## {name}[^\n]*\n(.*?)(?=^## |\Z)", text, flags=re.M | re.S)
+    return match.group(1) if match else ""
 
 
 def unique_object(pairs):
@@ -289,7 +331,30 @@ def relay(name):
     return 0
 
 
-LIMITS = {"AGENTS.md": 80, "playbooks/complex-work.md": 120}
+def hook():
+    """Install scripts/hooks/commit-msg into this repo without touching hooks owned by others."""
+    if git("rev-parse", "--git-dir") is None:
+        raise ValueError("Not in a Git repository")
+    custom = git("config", "--get", "core.hooksPath")
+    if custom:
+        raise ValueError(f"core.hooksPath is {custom}; call {HOOK} from that hook setup yourself")
+    dest = pathlib.Path(git("rev-parse", "--git-path", "hooks/commit-msg"))
+    text = HOOK.read_text(encoding="utf-8")
+    if dest.exists():
+        old = dest.read_text(encoding="utf-8", errors="replace")
+        if "wade-ai commit-msg" not in old:
+            raise ValueError(f"{dest} exists; merge {HOOK} into it yourself")
+        if old == text:
+            return say("ok", dest) or 0
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    with open(dest, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+    dest.chmod(0o755)
+    say("write", dest)
+    return 0
+
+
+LIMITS = {"AGENTS.md": 80, "skills/wade-complex/SKILL.md": 120}
 
 
 def slug(heading):
@@ -308,6 +373,8 @@ def check():
         if ".git" in md.parts or rel.startswith("evals/results/"):  # results hold raw agent output
             continue
         text = md.read_text(encoding="utf-8")
+        if md.name == "SKILL.md" and not re.match(rf"---\nname: {md.parent.name}\ndescription: \S.*\n---\n", text):
+            errors.append(f"{rel}: frontmatter needs name: {md.parent.name} and a description")
         if rel in LIMITS and text.count("\n") > LIMITS[rel]:
             errors.append(f"{rel}: {text.count(chr(10))} lines > {LIMITS[rel]}")
         for target in re.findall(r"\]\(([^)\s]+)\)", re.sub(r"```.*?```|`[^`]*`", "", text, flags=re.S)):
@@ -327,10 +394,12 @@ def main(argv):
     cmd, args = (argv[0], argv[1:]) if argv else ("", [])
     if cmd == "install":
         return install(args)
-    if cmd in ("start", "relay", "verify"):
+    if cmd in ("start", "relay", "verify", "hook"):
         try:
             if cmd == "verify":
                 return verify(args)
+            if cmd == "hook":
+                return hook()
             return start(args) if cmd == "start" else relay(" ".join(args))
         except (OSError, ValueError) as error:
             print(f"STOP  {error}")

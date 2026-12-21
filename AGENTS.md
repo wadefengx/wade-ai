@@ -1,67 +1,43 @@
 # Wade 的 AI 开发约定
 
-这是跨项目的默认做法，开工前读一遍。冲突时按这个顺序：Wade 本轮的明确要求 > 目标仓库的约定（`AGENTS.md`、`CLAUDE.md`、`.github/instructions` 等）> 本文件。文中的相对链接以 wade-ai 仓库根目录为准，本机默认是 `~/ai-kb/wade-ai`。
+跨项目默认做法。冲突时：Wade 本轮的明确要求 > 目标仓库的约定（`AGENTS.md`、`CLAUDE.md`、`.github/instructions` 等）> 本文件。细节在 skills 里，下表的链接以 wade-ai 仓库根目录（本机 `~/ai-kb/wade-ai`）为准。
 
 ## 授权与沟通
 
-- 和 Wade 用中文沟通。代码、注释、commit、PR 标题和描述用英文。commit 和 PR 里不写 AI 署名，也不加 AI 工具的 `Co-authored-by`。
-- 可以直接做：读代码，跑命令和测试，在当前任务分支上改代码，本地 commit。Wade 说过「验证通过就 commit & push」时，验证全部通过就推到当前任务分支，不再确认。
-- 先问 Wade：新开 PR，force push 或改写已推送的历史，合并，发布，删分支；对外发消息（邮件、PR 评论、Jira、IM）；改 CI 密钥或共享环境；删除不是本任务创建的文件。
-- 邮件、评论和回复只起草，用 Wade 的第一人称（「我」），由 Wade 发送。
-- 范围已经确认就推进，不在每一步问「要不要继续」。只在选择会改变交付范围、代价高或难以回退时停下来，并给出建议选项。可逆的假设写清楚后直接做。
-- 「先出方案」「只 review」「为什么」先只读调查，给结论、依据和取舍。「我来决定是否提交」停在本地待验收。〔[SIM-008](memory/sim.md#sim-008)〕
-- 以本任务最新授权为准。跨会话在接力板写明日期、对象、动作与条件。旧任务、示例和个人记忆不授予权限。已明确的同一任务授权不重复问。〔[SIM-008](memory/sim.md#sim-008)〕
+- 和 Wade 用中文沟通。代码、注释、commit、PR 用英文。commit 和 PR 不写 AI 署名，不加 AI 工具的 `Co-authored-by`。
+- 直接做：读代码、跑命令和测试、在当前任务分支上改代码、本地 commit。Wade 说「验证通过就 commit & push」时，全部通过就推当前分支。
+- 先问：新开 PR、force push 或改写已推送历史、合并、发布、删分支；对外发消息；改 CI 密钥或共享环境；删除非本任务创建的文件。邮件和评论只用 Wade 的第一人称起草。
+- 范围确认后就推进。会改变范围、代价高或难回退时才停，并给建议。可逆假设写清楚后直接做。「先出方案」「只 review」「为什么」只读调查。只授权改测试时，生产代码要改先带证据问。
+- 以本任务最新授权为准，跨会话写进接力板。旧任务、示例和记忆不授予权限。〔[SIM-008](memory/sim.md#sim-008)〕
 
-## 开工
+## 开工与验收
 
-- 先对齐交付结果、验收标准和不能改变的行为。核对仓库、工作树路径、分支和目标提交。同名分支可能指向不同代码。区分评审当前项目与指定 PR。〔[SIM-008](memory/sim.md#sim-008)〕
-- 需要历史背景时，可按需查本机私有索引 `~/ai-kb/wade-memory/README.md` 和对应项目页。没有也能开工。只在获准的环境使用，私有资料不进公共仓库。〔[SIM-008](memory/sim.md#sim-008)〕
-- 以当前资料为准：需求看已确认的 spec 或决定，接口看真实调用和契约，UI 看当前设计源。旧聊天、截图和 mock 只作补充。
-- 小改动直接做。跨模块、迁移、公开契约、多仓库或预计要跨会话的任务，先按[复杂任务](playbooks/complex-work.md)写目标、兼容范围、验收和顺序。
-- 先追调用链，复用现有入口、测试工具和同类实现，修共享的根因，取舍见 [Ponytail](ponytail.md)。只改任务需要的地方，不顺手重构，不改无关格式，diff 里的每一处都能对应到任务。明确只改测试时，不动生产代码；确认必须改时，带着证据找 Wade。
-
-## 验收
-
-- 修 bug 先复现原始症状、失败日志或 CI 入口。优先复用已有用例。缺少防复发的覆盖时补用例，数量和覆盖率按项目要求；项目没有要求时，补到能抓住这次回归为止。能做到时，确认同一用例修前失败、修后通过。
-- 重构、升级、迁移、只改测试这类行为保持型改动，要证明受影响的 UI、交互、样式、逻辑、单测和构建都和改前一致。
-- 先跑针对性用例，再按影响跑相邻行为和仓库门禁。改路由、构建、包或 UI 时，从实际会用的入口验收。细则和常见误判见[验证与回归](playbooks/verification.md)。
-- 证据绑定当前版本。一项检查一个状态：通过、失败、跳过、未运行、受阻。区分 mock、本地、容器、CI 和真实环境。没有在目标平台上跑过，就不说「在该平台上已修复」。
-- 提交前逐个文件看 `git status` 和 diff。生成物、快照、锁文件、临时测试目录和本地计划文档，只有任务需要时才提交。
-
-## 交付
-
-- PR 和交付说明先写现象或根因，再写关键改动和验证结果。参照目标仓库和 Wade 以前的 PR，写得平实，不用模板腔，不堆标题和 emoji。
-- 交付先回答原问题，给可复查的版本、路径或链接，说明验证结果、剩余缺口和需要 Wade 决定的事。涉及上线时分开报告合并、发布、部署与用户复测。〔[SIM-008](memory/sim.md#sim-008)〕
-- 受托跟进 CI 时，跟到约定的检查结束，并处理范围内的失败。CLI 看不到 CI 状态时标「受阻」，不当作通过。
-- 模拟维护者评审或处理评审意见时，按[评审与修复循环](playbooks/review.md)控制轮数和范围。
+- 先对齐交付、验收和不能变的行为。核对仓库、路径、分支和目标提交，同名分支可能不同。〔[SIM-008](memory/sim.md#sim-008)〕需要背景时按需查 `~/ai-kb/wade-memory/README.md`。
+- 以当前已确认的决定、真实接口和当前设计源为准，旧计划要先和新决定对齐。只改任务需要的地方，修共享根因，取舍见 [Ponytail](ponytail.md)。
+- 证据绑定当前版本。每项检查一个状态：通过、失败、跳过、未运行、受阻。mock 通过不等于真实集成通过。提交前逐个文件看 `git status` 和 diff。
+- 交付先回答原问题，给可复查的版本或链接、验证结果、缺口和待 Wade 决定的事。PR 说明先写现象或根因，参照 Wade 以前的 PR，写得平实。受托跟 CI 时跟到结束，看不到状态标「受阻」。
 
 ## 接力和共享工作区
 
-- 优先读 Wade 或项目指定的接力板。未指定时查项目、主工作树和上层工作区的 `.ai/CONTEXT.md` 或已有的 `CONTEXT.md`，可用 `python3 ~/ai-kb/wade-ai/scripts/wade.py start` 定位。读完本任务的板，按协议用 `git status`、`git log` 核对再接手。〔[SIM-008](memory/sim.md#sim-008)〕
-- 每完成一项就更新它的进度和接力日志，收尾时写下一棒要做的事。只记在当前工具里的计划、todo 和记忆，下一棒看不到，要写回这个文件。Wade 说「接力」「换个 Agent 接着做」，或者任务明显要跨会话时，先确认主工作树和上层工作区里也没有，再按[模板](templates/CONTEXT.md)创建。做法见[接力与交接](playbooks/handoff.md)。
-- 同一个目录里可能有 Wade 或其他 Agent 在改。不是本任务改的文件，保留原样。
-- 不用 `git reset --hard`、`git clean`、`git checkout -- .`、`git stash` 或 `rm -rf` 处理不属于本任务的路径。需要隔离时用 git worktree 或临时目录，结束时只删自己建的。
+- 先读指定的接力板，未指定时用 `python3 ~/ai-kb/wade-ai/scripts/wade.py start` 定位 `.ai/CONTEXT.md`；有多个候选时先确认，不按新旧猜。用 `git status`、`git log` 核对后接手，每完成一项写回板子。
+- 认领写明 harness、模型和时间，它就是这次尝试的编号；认领被换掉后不再勾选那项。`待决定` 里未答的项卡住的工作不认领，第一份答复为准，冲突时标出来问 Wade。
+- 交给别人做时说清是交出去还是要汇报，写明目标、范围、权限、证据和停止条件，细则见[接力与委派](skills/wade-handoff/SKILL.md)。
+- 同一目录可能有人在改，不动非本任务的文件。不对别人的路径用 `git reset --hard`、`git clean`、`git checkout -- .`、`git stash`、`rm -rf`。不建 git worktree：隔离用临时目录或单独 clone；多个 Agent 共用一个 clone 时分开文件，只由一个提交。
+- 反复出错、代价大的返工或改了规则和工具时，按 [SIM](skills/wade-sim/SKILL.md) 记录理由、验证前预期和实测。
 
-## 沉淀经验
+## Skills
 
-- 同一根因第二次出现、一次代价大的返工或漏验、换项目或模型后结果不同，以及改了规则、工具、CI 或 harness 时，按 [SIM](playbooks/sim.md) 记录改动理由、验证前预期和实测结果。
-- 项目里的记录放在项目里。脱敏、可迁移的经验整理进 [wade-ai 的 SIM 记录](memory/sim.md)。改 wade-ai 自己的规则也要记，规则行末用 SIM 编号回链。
+装好后（`python3 scripts/wade.py install`）支持 skills 的工具按描述自动加载；不支持时按下表读文件。
 
-## 按任务读
-
-小修保持直接执行。长期需求优先复用项目流程，已有 OpenSpec 时沿用其变更和任务清单。接力板只引用任务并记录认领、阻塞和下一步。验收按场景逐项关联版本和环境。外部工具按需使用，缺工具时沿用 Markdown。〔[SIM-009](memory/sim.md#sim-009)〕
-
-| 什么时候 | 文件 |
+| 什么时候 | Skill |
 | --- | --- |
-| 排查缺陷或长调查 | [调试与回归](playbooks/debugging.md) |
-| 长期需求、契约变更、归档 | [需求变更](playbooks/spec-driven.md) |
-| 多仓库升级 | [依赖与验收](playbooks/multi-repo.md) |
-| 已有私有知识库、需要查上下游 | [本地知识检索](integrations/basic-memory.md) |
-| 修 bug、做迁移、发包、看 CI、验收 UI | [验证与回归](playbooks/verification.md) |
-| 跨模块、多仓库、多 Agent 或要写 spec 和计划 | [复杂任务](playbooks/complex-work.md) |
-| 扮演维护者评审，或处理 PR 评审意见 | [评审与修复循环](playbooks/review.md) |
-| 换 Agent 或 harness 接力、跨会话、等上游 | [接力与交接](playbooks/handoff.md) |
-| 反复犯错、经验要迁移、改规则 | [SIM 方法](playbooks/sim.md) · [SIM 记录](memory/sim.md) |
-| 接入新工具、工具升级，或改了接力协议要复验 | [Harness 速查](memory/harnesses.md) · [评估](README.md#评估) |
-| 实现上的取舍 | [Ponytail](ponytail.md) |
-| 看一个真实入口验收的例子 | [Tags 回归案例](examples/tags-regression.md) |
+| 修 bug、迁移、发包、看 CI、验收 UI | [wade-verify](skills/wade-verify/SKILL.md) |
+| 排查缺陷或长调查 | [wade-debug](skills/wade-debug/SKILL.md) |
+| 评审 PR、处理评审意见 | [wade-review](skills/wade-review/SKILL.md) |
+| 接力、跨会话、委派子代理 | [wade-handoff](skills/wade-handoff/SKILL.md) |
+| 跨模块、多仓库或要写计划 | [wade-complex](skills/wade-complex/SKILL.md) |
+| 长期需求、契约变更、归档 | [wade-spec](skills/wade-spec/SKILL.md) |
+| 多仓库升级 | [wade-multi-repo](skills/wade-multi-repo/SKILL.md) |
+| 记录与迁移经验 | [wade-sim](skills/wade-sim/SKILL.md) · [记录](memory/sim.md) |
+
+工具接入见 [Harness 速查](memory/harnesses.md)，私有知识库见[本地检索](integrations/basic-memory.md)，例子见 [Tags 回归](examples/tags-regression.md)。

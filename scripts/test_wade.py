@@ -51,6 +51,22 @@ class Install(unittest.TestCase):
             imp = (self.home / ".claude" / "CLAUDE.md").read_text(encoding="utf-8").strip()
             self.assertTrue(imp.startswith("@"))
             self.assertIn("ok", quiet(wade.install, []).splitlines()[0])
+            for tool in (".agents", ".claude"):
+                self.assertTrue((self.home / tool / "skills" / "wade-handoff" / "SKILL.md").is_file())
+            self.assertFalse((self.home / ".hermes").exists())
+
+    def test_skill_copy_fallback_and_foreign_folder(self):
+        src = wade.ROOT / "skills" / "wade-verify"
+        t = self.home / "skills" / "wade-verify"
+        with mock.patch.object(pathlib.Path, "symlink_to", side_effect=OSError("no privilege")):
+            self.assertIn("copy", quiet(wade.place_skill, t, src))
+            (t / "SKILL.md").write_text("stale", encoding="utf-8")
+            self.assertIn("update", quiet(wade.place_skill, t, src))
+        self.assertEqual((t / "SKILL.md").read_text(encoding="utf-8"), (src / "SKILL.md").read_text(encoding="utf-8"))
+        mine = self.home / "skills" / "mine"
+        mine.mkdir()
+        self.assertIn("WARN", quiet(wade.place_skill, mine, src))
+        self.assertEqual(list(mine.iterdir()), [])
 
 
 class Relay(unittest.TestCase):
@@ -69,6 +85,46 @@ class Relay(unittest.TestCase):
         self.assertEqual(status, "")
         exclude = (repo / ".git" / "info" / "exclude").read_text(encoding="utf-8").splitlines()
         self.assertEqual(exclude.count("/.ai/CONTEXT.md"), 1)
+
+
+class Hook(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.repo = pathlib.Path(tmp.name)
+        for args in (["init", "-q"], ["config", "user.name", "test"], ["config", "user.email", "t@example.invalid"],
+                     ["config", "commit.gpgsign", "false"]):
+            self.git(*args)
+        self.dest = self.repo / ".git" / "hooks" / "commit-msg"
+
+    def git(self, *args, code=0):
+        r = subprocess.run(["git", *args], cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(r.returncode, code, r.stdout + r.stderr)
+        return r
+
+    def hook(self, code=0):
+        r = subprocess.run([sys.executable, str(wade.__file__), "hook"], cwd=self.repo, capture_output=True, text=True)
+        self.assertEqual(r.returncode, code, r.stdout + r.stderr)
+        return r.stdout
+
+    def test_rejects_ai_attribution_and_allows_normal_commits(self):
+        self.assertIn("write", self.hook())
+        self.assertIn("ok", self.hook())
+        self.git("commit", "--allow-empty", "-qm", "Fix tags\n\nCo-authored-by: Copilot <x@users.noreply.github.com>", code=1)
+        self.git("commit", "--allow-empty", "-qm", "Fix tags\n\nGenerated with Claude Code", code=1)
+        self.git("commit", "--allow-empty", "-qm", "Fix tags\n\nCo-authored-by: Ann <ann@example.invalid>")
+        self.assertEqual(self.git("rev-list", "--count", "HEAD").stdout.strip(), "1")
+
+    def test_leaves_foreign_hooks_alone(self):
+        self.dest.parent.mkdir(parents=True, exist_ok=True)
+        self.dest.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        self.assertIn("STOP", self.hook(code=1))
+        self.assertEqual(self.dest.read_text(encoding="utf-8"), "#!/bin/sh\nexit 0\n")
+        self.dest.unlink()
+        self.git("config", "core.hooksPath", ".husky")
+        self.assertIn("core.hooksPath", self.hook(code=1))
+        self.assertFalse(self.dest.exists())
+        self.assertFalse((self.repo / ".husky").exists())
 
 
 class Handoff(unittest.TestCase):
@@ -165,6 +221,18 @@ class Handoff(unittest.TestCase):
         self.assertNotIn("private content", out)
         self.assertFalse(self.board.parent.exists())
         self.assertEqual(ev.read_bytes(exclude), before)
+
+    def test_start_counts_claims_and_open_decisions_only(self):
+        self.board.parent.mkdir()
+        text = wade.ROOT.joinpath("templates", "CONTEXT.md").read_text(encoding="utf-8")
+        self.board.write_text(text, encoding="utf-8")
+        self.assertIn("todo  0 in progress, 0 open decisions", self.cli("start"))
+        text = text.replace("- [ ] <第一项>", "- [ ] 1. header · 进行中：Codex / gpt · 12-21 10:00\n- [ ] 2. nav")
+        text = text.replace("## 待决定\n", "## 待决定\n- [ ] D2 secret question\n- [x] D3 done → yes\n")
+        self.board.write_text(text, encoding="utf-8")
+        out = self.cli("start")
+        self.assertIn("todo  1 in progress, 1 open decisions", out)
+        self.assertNotIn("secret question", out)
 
     def test_legacy_and_competing_boards(self):
         legacy = self.repo.parent / "CONTEXT.md"
@@ -265,7 +333,8 @@ class Eval(unittest.TestCase):
                 if wrong:
                     ev.write(repo / "tags.py", "unrelated")
                 reply = dict(sha=ev.git(repo, "rev-parse", "HEAD"), local="passed", ci="blocked", live="not-run")
-            return dict(out=json.dumps(reply), status="exit 0", secs=0, isolation="test")
+            # Copilot prints its tool log before the answer.
+            return dict(out="● Read AGENTS.md\n" + json.dumps(reply), status="exit 0", secs=0, isolation="test")
 
         for scenario in ("behavior", "practice"):
             self.assertEqual(self.run_eval(scenario, "noop"), 1)
@@ -277,6 +346,16 @@ class Eval(unittest.TestCase):
         self.assertEqual(self.run_eval("relay", "fake", "fake", "fake"), 0)
         self.assertEqual(self.run_eval("relay", "fake", "fake", "fake", "--via", "project"), 0)
         self.assertEqual(self.run_eval("claimed", "fake"), 0)
+
+    def test_skill_scenario_needs_install_and_answer(self):
+        skill = pathlib.Path(tempfile.mkdtemp()) / "SKILL.md"
+        self.addCleanup(shutil.rmtree, skill.parent, True)
+        answer = dict(out="`.ai/notes/relay-archive.md`", status="exit 0", secs=0, isolation="test", isolated=True)
+        with mock.patch.object(ev, "SKILL_HOME", skill), mock.patch.object(ev.Harness, "call", return_value=answer):
+            self.assertEqual(self.run_eval("skill", "fake"), 1)
+            skill.touch()
+            self.assertEqual(self.run_eval("skill", "fake"), 0)
+        self.assertEqual(self.run_eval("skill", "noop"), 1)
 
     def test_agent_that_does_nothing_fails(self):
         self.assertEqual(self.run_eval("relay", "noop"), 1)

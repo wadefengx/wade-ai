@@ -15,12 +15,24 @@
 
 「本机实测」指 2026-11-27 在 macOS 上跑过 `entry`、`relay` 和 `claimed`，结果在 [evals/results](../evals/results/)。
 
+## Skills
+
+`wade.py install` 把 `skills/wade-*` 链到下面的目录。2026-12-21 在 macOS 上用 `eval.py skill` 实测：空目录、没有 AGENTS.md、隔离用户配置，问一个只写在接力 skill 里的约定。
+
+| harness | 读个人 skills 的目录 | 本机实测 |
+| --- | --- | --- |
+| Codex | `~/.agents/skills`（`CODEX_HOME` 改了也照读） | 通过 |
+| Copilot CLI | `~/.copilot/skills`，以及没设 `COPILOT_HOME` 时的 `~/.agents/skills`；`copilot skill list` 可查 | 通过 |
+| Claude Code | `~/.claude/skills` | 未测：本机未登录 |
+| Hermes | `~/.hermes/skills` | 未测 |
+
 ## 踩过的坑
 
 - **Codex**：用 ChatGPT 账号时，有的模型调不了（返回 `model_not_in_accessible_catalog`），`config.toml` 里写了这样的模型，所有调用都会失败。换一个能用的模型，或者调用时加 `-m`。`codex exec` 不重定向 stdin 时会一直等输入，脚本里要接 `/dev/null`。在非 git 目录里要加 `--skip-git-repo-check`。
 - **Copilot CLI**：默认模型可能不可用，用 `--model auto` 或指定一个模型。`--no-custom-instructions` 会把项目里的 `AGENTS.md` 也一起关掉，只适合测「开场一句话」这一层。指令文件里的 `@` 导入不支持 `~/` 和绝对路径，所以用户级入口用软链。全局的 `instructions/` 下不要放某个仓库专用的规则，它们在所有目录里都会生效。
 - **Hermes**：`--safe-mode` 会连 provider 配置一起关掉，输出为空，不能拿来做对照组，要用临时 `HERMES_HOME`。新的 `HERMES_HOME` 第一次运行会先安装依赖，大约慢 1 分钟。它的记忆里有过期的规则时，会照旧的执行，改 wade-ai 结构后顺带检查一遍。日志时间它会自己估，协议里写明了用 `date` 取。
 - **Claude Code**：Cowork 和云端会话里不读软链的 `CLAUDE.md`，所以用 `@` 导入。
+- **Skills**：Copilot 设了 `COPILOT_HOME` 就不读 `~/.agents/skills`，评估只在 skill 场景把它带进临时 home。Codex 的隔离不覆盖 `~/.agents/skills`，入口对照组里它也能看到 skill 的描述，对照组仍答「无法判断」，但改 skill 描述时留意。
 - **所有工具**：自带的记忆（Claude 项目记忆、Hermes 记忆、Copilot 记忆）可能还留着旧路径或旧规则。wade-ai 的结构变了以后，在这些地方搜一下旧文件名。
 
 ## Windows
@@ -34,7 +46,7 @@
 ## 新工具怎么接
 
 1. 找它的用户级指令文件，运行 `wade.py install <路径>`。只支持导入语法的，手动加一行导入。
-2. 没有用户级指令文件的，看它有没有持久记忆或类似 Hermes 的 `SOUL.md`，写一条「开发任务先读 wade-ai 的 AGENTS.md；项目里有 `.ai/CONTEXT.md` 时先读」。都没有，就靠项目 `AGENTS.md` 里的指针或开场一句话，见[接力与交接](../playbooks/handoff.md#怎么让-agent-读到)。
+2. 没有用户级指令文件的，看它有没有持久记忆或类似 Hermes 的 `SOUL.md`，写一条「开发任务先读 wade-ai 的 AGENTS.md；项目里有 `.ai/CONTEXT.md` 时先读」。都没有，就靠项目 `AGENTS.md` 里的指针或开场一句话，见[接力与交接](../skills/wade-handoff/SKILL.md#怎么让-agent-读到)。
 3. 用自定义命令模板跑一遍评估，`{prompt}` 是提示词的位置：
 
    ```bash
