@@ -5,7 +5,7 @@ description: 验证与回归：按影响验证、什么证据能证明什么、�
 
 # 验证与回归
 
-复杂交付可用[验收清单](../../templates/VERIFICATION.md)和 `wade.py verify` 检查证据记录。仍需逐条核实测试内容和产物。〔[SIM-009](../../memory/sim.md#sim-009)〕
+复杂交付可用[验收清单](../../templates/VERIFICATION.md)和 `wade.py verify` 检查证据记录（脚本在 wade-ai 仓库的 `scripts/` 下，见 [README](../../README.md#选择工作方式)）。仍需逐条核实测试内容和产物。〔[SIM-009](../../memory/sim.md#sim-009)〕
 
 ## 开改前
 

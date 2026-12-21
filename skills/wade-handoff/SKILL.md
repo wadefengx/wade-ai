@@ -35,7 +35,7 @@ description: 接力与委派：.ai/CONTEXT.md 接力板、认领与收尾、待�
 
 这一行会进项目的 git。不想提交时就跳过这一层，靠另外两层。
 
-**开一个接力板：** 在项目里运行 `python3 ~/ai-kb/wade-ai/scripts/wade.py relay "<需求名>"`（Windows 用 `py`），它会在 git 根目录用[模板](../../templates/CONTEXT.md)生成 `.ai/CONTEXT.md`，并把 `/.ai/CONTEXT.md` 和 `/.ai/notes/` 写进 `.git/info/exclude`，不改团队的 `.gitignore`，也不影响项目要提交的其他 `.ai/` 文件。没有 wade-ai 的 Agent 照[示例](references/example.md)手写一份。项目已经有自己的 `.ai/` 结构或交接文件时，沿用项目的，只补缺少的栏目。
+**开一个接力板：** `wade.py` 是 wade-ai 仓库里的 `scripts/wade.py`，只用 Python 标准库：克隆安装在 `~/ai-kb/wade-ai/scripts/`，插件安装在插件目录的 `scripts/` 下（skill 目录往上两级）。找不到时按下文手动做同样的事。在项目里运行 `python3 wade.py relay "<需求名>"`（Windows 用 `py`），它会在 git 根目录用[模板](../../templates/CONTEXT.md)生成 `.ai/CONTEXT.md`，并把 `/.ai/CONTEXT.md` 和 `/.ai/notes/` 写进 `.git/info/exclude`，不改团队的 `.gitignore`，也不影响项目要提交的其他 `.ai/` 文件。没有 wade-ai 的 Agent 照[示例](references/example.md)手写一份。项目已经有自己的 `.ai/` 结构或交接文件时，沿用项目的，只补缺少的栏目。
 
 ## 换账号或工作树时怎么接
 
@@ -59,7 +59,7 @@ description: 接力与委派：.ai/CONTEXT.md 接力板、认领与收尾、待�
 **开工**
 
 1. 读完本任务的接力板，按它的协议接手。〔[SIM-008](../../memory/sim.md#sim-008)〕
-2. 用 git 核对：`git status`、`git log --oneline -10`，必要时看 `git diff`。文件里写的和 git 对不上时，以 git 和 CI 为准，并在日志里写明差异。
+2. 运行 `python3 wade.py start`（只读，显示分支、HEAD、有没有未提交改动、找到的接力板，以及进行中和待决定的数量；要核对指定提交时加 `--expect <SHA>`），再看 `git status`、`git log --oneline -10`，必要时看 `git diff`。文件里写的和 git 对不上时，以 git 和 CI 为准，并在日志里写明差异。
 3. 「进度」里有别的 Agent 留下的「进行中」，而接力日志里没有它的「已收尾」记录：它可能还在跑，也可能被关掉了。不要接手，也不要改动或提交它没提交的文件。先问用户；问不到就跳过这一项，做下一项没人认领的，都没有就停下，在日志里写明。不要靠时间间隔猜它是不是中断了。〔[SIM-007](../../memory/sim.md#sim-007)〕
 4. 在要做的那一项上标「`进行中：<harness> / <模型> · MM-DD HH:mm`」。这串文字是这次尝试的编号，日志里勾掉这一项时引用它。
 5. 「待决定」里没答的项卡住了哪一项，就不认领那一项，做别的或停下。〔[SIM-010](../../memory/sim.md#sim-010)〕
