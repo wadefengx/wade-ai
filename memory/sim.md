@@ -248,3 +248,15 @@
 - 25 项脚本测试通过，新增 skills 安装和复制兜底、hook 拒绝与放行、hooksPath 和别人的 hook、`start` 计数、skill 场景、带工具日志的 JSON 解析。
 - 决定保留。迁移时：装 skills 的位置按工具实际读取的目录核对，改了工具配置目录的环境要另放一份；规则拆成 skills 后，用 AGENTS.md 里的硬规则答判断题，用 skill 题确认按需加载真的发生。Claude Code、Hermes 的 skills 和真实多 Agent 并行下的认领、待决定仍需实测。
 
+
+## SIM-011
+
+**skill 只在被点名时验证过，日常请求下会不会自己加载没测过**
+
+### 2026-12-21 · 尝试 1
+
+- 对照 obra/superpowers、anthropics/skills：两者都把「不点名也能触发」当成 skill 的主要风险，description 写成「什么情况下用」，并用触发评估调 description。SIM-010 的 skill 题直接让 Agent 用接力 skill，测到的是能不能读到，不是会不会自己想到。
+- 改动：`eval.py trigger` 用 20 道不提 skill 名的自然请求（每个 skill 两道，加 4 道无关请求），只从运行日志判断加载了哪个 skill（Copilot 的 `Skill "x" loaded`，Codex 读 `skills/x/SKILL.md` 的命令），不看回答内容。`--agents` 把 AGENTS.md 放进项目，接近日常使用。另写 10 道 holdout 题（含 2 道英文、2 道无关），在改 description 之前定下，改的过程中不看。然后改 description：去掉「Wade 的」，按 anthropics 的建议写得更主动，列出具体场景和常见说法，并分清 complex 和 multi-repo。
+- 基线（main f9098f7，macOS，codex-cli 0.177.0 gpt-6.1-terra，Copilot CLI 1.0.129 auto，每题 2 次）：[Codex 只装 skills 8/32](../evals/results/2026-12-21-trigger-baseline-user-codex.md)，[加项目 AGENTS.md 15/32](../evals/results/2026-12-21-trigger-baseline-agents-codex.md)，[Copilot 30/32](../evals/results/2026-12-21-trigger-baseline-user-copilot.md)（只漏 verify-ci）；无关请求三组都是 8/8 不加载。Codex 把「改公开 API 契约」两次都当成 multi-repo。
+- holdout 基线（同一版本）：[Codex 只装 skills 6/16](../evals/results/2026-12-21-trigger-holdout-baseline-user-codex.md)，[加 AGENTS.md 10/16](../evals/results/2026-12-21-trigger-holdout-baseline-agents-codex.md)，[Copilot 16/16](../evals/results/2026-12-21-trigger-holdout-baseline-user-copilot.md)；无关请求都是 4/4 不加载。holdout 题也是改 description 的人写的，不算盲测，只能挡住照抄题目措辞这一类过拟合。
+- 验证前预期：Codex 只装 skills 升到至少 20/32，加 AGENTS.md 至少 24/32；Copilot 不低于 30/32 且 verify-ci 命中；无关请求全部不加载。holdout 的应触发题至少多命中 3 次（共 16 次），否则算对 20 道题过拟合。判断题仍 15/15。任一无关请求误加载、Copilot 退步或 holdout 不涨都算失败。

@@ -1,6 +1,6 @@
 ---
 name: wade-complex
-description: Wade 的复杂任务流程：摸底、Spec、计划、分步执行与验证、并行、何时停下来问。Use for cross-module, multi-repo, public-contract or migration work, or tasks expected to span sessions.
+description: 复杂任务流程：摸底、spec、计划、分步执行与验证、并行、何时停下来问用户。Use this before starting large or risky work — migrations, changes across several modules, public API or contract changes with downstream consumers, or work expected to span sessions — whenever the question is how to prepare, plan, split or sequence the work. 动手前要规划和拆分的大改动都用它。
 ---
 
 # 复杂任务
@@ -22,7 +22,7 @@ description: Wade 的复杂任务流程：摸底、Spec、计划、分步执行�
 ## 摸底
 
 - 读目标仓库的约定、相关的 spec、ADR、架构说明和 SIM 记录。旧记录要和当前代码核对后再用。
-- 列出：意图、约束、现有实现、风险和未知项。可以回退的选择，写下假设直接推进。会改变结果、扩大范围或难以回退的选择，请 Wade 决定，等待期间先做不受影响的部分。
+- 列出：意图、约束、现有实现、风险和未知项。可以回退的选择，写下假设直接推进。会改变结果、扩大范围或难以回退的选择，请用户决定，等待期间先做不受影响的部分。
 
 ## Spec
 
@@ -48,8 +48,8 @@ description: Wade 的复杂任务流程：摸底、Spec、计划、分步执行�
 ## 执行
 
 - 一次只做一个有意义的改动，改完就验证。失败时先分析原因再改，不要连续盲试。
-- 同一个问题试了两种修法都没解决，停下来重新摸底，或者带着证据找 Wade。
-- 发现计划和 spec 冲突时，不要自己选一边，交给 Wade 决定。
+- 同一个问题试了两种修法都没解决，停下来重新摸底，或者带着证据找用户。
+- 发现计划和 spec 冲突时，不要自己选一边，交给用户决定。
 
 ## 并行和子代理
 
@@ -66,7 +66,7 @@ description: Wade 的复杂任务流程：摸底、Spec、计划、分步执行�
 - 预计要跨会话时，从第一天开始维护[交接](../wade-handoff/SKILL.md)文件。
 - 结束时检查有没有要写进 [SIM](../wade-sim/SKILL.md) 的经验：返工、误判、对规则或工具的改动。
 
-## 何时停下来问 Wade
+## 何时停下来问用户
 
 - 被外部条件卡住，又没有能独立推进的工作。
 - 计划和 spec 冲突，或者需求有两种都合理的理解。

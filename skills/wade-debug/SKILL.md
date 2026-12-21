@@ -1,6 +1,6 @@
 ---
 name: wade-debug
-description: Wade 的调试流程：固定复现、找对照路径、可推翻的假设、修前失败修后通过、处理评审意见。Use when investigating a reproducible or flaky defect, a long investigation, or a review finding that claims a bug.
+description: 调试流程：固定复现、找对照路径、可推翻的假设、修前失败修后通过。Use this whenever investigating a bug or unexpected behavior — flaky or intermittent failures, bugs you can't reproduce locally or that only users hit, tracing an error to its root cause, or a review comment that claims a bug. 排查缺陷、偶发失败、复现不了时都用它。
 ---
 
 # 调试与回归

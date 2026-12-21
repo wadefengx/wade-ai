@@ -1,6 +1,6 @@
 ---
 name: wade-verify
-description: Wade 的验证与回归约定：改完怎么按影响验证、什么证据能证明什么、多个版本并存时怎么核对、怎么报告通过/失败/跳过/未运行/受阻。Use when fixing bugs, migrating, publishing packages, checking CI, verifying UI, or reporting verification results.
+description: 验证与回归：按影响验证、什么证据能证明什么、多版本并存时怎么核对、怎么报告通过/失败/跳过/未运行/受阻。Use this whenever you are about to claim something is fixed, done, passing or verified, or to report test or CI results (including when CI status can't be read), and whenever deciding what to verify after a bug fix, refactor, upgrade, migration, package release or UI change. 改完要验证或汇报结果时都用它。
 ---
 
 # 验证与回归
@@ -9,10 +9,10 @@ description: Wade 的验证与回归约定：改完怎么按影响验证、什�
 
 ## 开改前
 
-1. 把成功条件写成能观察到的结果。修 bug 时，优先复现 Wade 贴出的错误、用例或 CI 入口。能对比时，用相同的输入和配置保存一份基线结果。
+1. 把成功条件写成能观察到的结果。修 bug 时，优先复现用户贴出的错误、用例或 CI 入口。能对比时，用相同的输入和配置保存一份基线结果。
 2. 读项目脚本、CI 工作流和相邻的调用方，确定真实入口、预期产物和必须保留的行为。先挑最小的有效用例集，再按风险扩大。
 3. 只改测试时，不动生产代码，逐项对照现有契约核对断言和快照的改动。覆盖率以项目规定的工具、统计范围和口径为准。和阈值比较时，先确认它是全量覆盖率还是新增代码覆盖率。
-4. Wade 指定了端口、环境或账号时，就用他给的。不另起服务，也不换环境。
+4. 用户指定了端口、环境或账号时，就用指定的。不另起服务，也不换环境。
 
 ## 改完按影响验证
 
@@ -59,7 +59,7 @@ description: Wade 的验证与回归约定：改完怎么按影响验证、什�
 - **模拟环境的假象。** 浏览器设备模拟会改设备像素比，界面看起来被放大；Apple Silicon 上用模拟方式跑 amd64 镜像会变慢，可能偶发超时；CI 和本地生成的类名哈希可能不同，导致快照不一致。先确认现象在真实环境里是否存在，再判断是不是产品问题。快照里依赖环境的部分，在测试里统一处理掉。
 - **CI 的 checkout 不完整。** 浅克隆或缺少比较基准时，变更范围可能为空、出错，或者把提交时间当成内容的修改时间。在 CI 和本地各跑一遍再下结论。
 - **旧进程和缓存。** dev server、热更新、构建缓存或已安装的旧版本包，都可能还在用旧代码。复测前确认运行的是当前改动。
-- **权限不够被当成通过。** CLI 对某些平台返回 401 或 404 时，CI 状态是「受阻」，要去网页上确认，或者交给 Wade 确认。
+- **权限不够被当成通过。** CLI 对某些平台返回 401 或 404 时，CI 状态是「受阻」，要去网页上确认，或者交给用户确认。
 
 ## 怎么报结果
 

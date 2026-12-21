@@ -1,6 +1,6 @@
 ---
 name: wade-sim
-description: Wade 的 SIM（Self-Improvement Memory）方法：何时记、写在哪里、验证前预期、实测和迁移判断。Use when the same root cause recurs, after costly rework or a missed check, or when changing rules, tools, CI or harness.
+description: SIM（Self-Improvement Memory）：把教训变成有预期、有实测的改进。Use this whenever the same problem or root cause happens a second time, after costly rework or a missed check, when someone wants to capture a lesson so it doesn't recur, or when changing agent rules, skills, tools, CI or harness and needs evidence it got better. 同一个坑又踩了、想沉淀经验、改 Agent 规则时都用它。
 ---
 
 # SIM · Self-Improvement Memory
@@ -18,7 +18,7 @@ SIM 出自 Google Cloud AI 和宾州州立大学的一篇论文（[arXiv 2611.18
 ## 什么时候写
 
 - 同一个根因第二次出现。
-- 一次代价大的返工或漏验，比如被 Wade 指出，或者推送后才发现。
+- 一次代价大的返工或漏验，比如被用户指出，或者推送后才发现。
 - 改了规则、工具、CI、测试框架或 harness，wade-ai 自己的规则也算。
 - 同样的做法在另一个项目、模型或环境里结果不同。
 
@@ -58,7 +58,7 @@ SIM 出自 Google Cloud AI 和宾州州立大学的一篇论文（[arXiv 2611.18
 | --- | --- |
 | harness | 项目的 `AGENTS.md`、`.ai/CONTEXT.md` 里的「约定」、测试、lint、CI 门禁、脚本 |
 | 一轮优化 | 一棒接力：一次 Agent 会话 |
-| 评估器和分数 | 项目的测试、回归用例，以及 Wade 的验收和纠正 |
+| 评估器和分数 | 项目的测试、回归用例，以及用户的验收和纠正 |
 | 优化器修改 harness | Agent 发现反复出现的问题后，改规则、加测试、加脚本 |
 | SIM | 项目的 `.ai/memory/sim.md` |
 | 换基准、换模型后继续优化 | 换项目，或者从 Codex 换到 Copilot、OpenCode 接着做 |
