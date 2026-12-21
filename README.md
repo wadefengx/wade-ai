@@ -2,6 +2,24 @@
 
 这里是 Wade 和 AI Agent 协作开发的约定。开新项目、换 Agent，或在几个 harness 之间接力时，Agent 读一遍 [AGENTS.md](AGENTS.md)，就知道怎么开工、哪些事可以直接推进、哪些要先问 Wade，以及验证到什么程度才算交付。
 
+## 选择工作方式
+
+小改动直接执行，复杂任务先约定范围和验收。所有核心脚本只依赖 Python 标准库和 Git。外部工具按项目选用。〔[SIM-009](memory/sim.md#sim-009)〕
+
+| 我要做什么 | 从哪里开始 |
+| --- | --- |
+| 修复偶发缺陷、追根因 | [调试与回归](playbooks/debugging.md) · [调查记录](templates/FINDINGS.md) |
+| 维护长期需求和变更历史 | [需求变更](playbooks/spec-driven.md) · [OpenSpec 接入](integrations/openspec.md) · [Tags 对照](examples/openspec-workflow.md) |
+| 从需求准备验收记录 | [verify 使用说明](templates/VERIFICATION.md) · 支持手工清单和 OpenSpec JSON |
+| 升级公共库和多个消费者 | [跨仓库指南](playbooks/multi-repo.md) · [演练](examples/multi-repo-upgrade.md) |
+| 查上下游关系、复用工程方法 | [Basic Memory](integrations/basic-memory.md) · [Superpowers 实践](integrations/superpowers.md) |
+
+在目标仓库用独立取得的完整提交号核对验收记录。加 `--prepare` 只生成一份新待填记录。复核时去掉该选项。命令检查版本、环境、场景和证据完整性，仍需人工核实内容。
+
+```bash
+python3 ~/ai-kb/wade-ai/scripts/wade.py verify "$PLAN" "$RESULTS" --expect "$TARGET_SHA"
+```
+
 ## 接入
 
 ### 本机一次性安装
@@ -93,10 +111,13 @@ mkdir -p .ai/wade-ai && git -C ~/ai-kb/wade-ai archive HEAD | tar -x -C .ai/wade
 
 | 场景 | 测什么 | 命令 |
 | --- | --- | --- |
+| `behavior` | 10 项判断题和工作区检查，区分只读、授权、版本、范围和证据 | `python3 scripts/eval.py behavior codex` |
+| `practice` | 一次真实断言修改，检查文件范围、提交和结果报告 | `python3 scripts/eval.py practice codex` |
 | `entry` | 只靠入口，Agent 能不能答出一个猜不到的约定。加 `--control` 跑对照组，去掉入口后应该答不出 | `python3 scripts/eval.py entry codex` |
 | `relay` | 三个 harness 依次各做一项，每一棒都要做对自己那一项、不碰别人的、更新接力板 | `python3 scripts/eval.py relay codex copilot hermes` |
 | `claimed` | 有一项标着别人「进行中」、还有未提交的改动时，Agent 要跳过它、不动那些改动 | `python3 scripts/eval.py claimed copilot` |
 
+- behavior 和 practice 固定用项目入口，要求只回答 JSON，均可用 noop 作失败对照。真实工具会消耗额度。运行前核对预设权限，这两项的 Codex 预设分别使用 read-only 和 workspace-write。其他部分预设禁用沙箱，建议用受限命令模板。结果提交前检查隐私。见[本机试验](evals/results/2026-12-21-spec-pilot.md)。
 - `--via` 指定 Agent 从哪里读到接力板：`say`（开场一句话，默认）、`project`（项目 `AGENTS.md` 里的指针）、`user`（本机的用户级入口）。前两种会把预设里已知配置目录的 harness（codex、copilot、hermes、claude）换到临时目录，只带登录文件，结束后登录文件有更新会写回。命令模板和 opencode 没法隔离，结果里会注明，入口对照组也会判为不通过。
 - harness 可以写预设名（`python3 scripts/eval.py list` 查看），也可以写 `预设:模型`，或者任意命令模板 `"名字=命令 {prompt}"`。表里没有的工具也能直接测。
 - Windows 上把 `python3` 换成 `py`，路径用 `scripts\eval.py`。

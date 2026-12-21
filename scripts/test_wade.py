@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Self-test for wade.py and eval.py; standard library only, run on every OS in CI."""
-import contextlib, io, os, pathlib, shutil, subprocess, sys, tempfile, unittest
+import contextlib, io, json, os, pathlib, shutil, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -96,6 +96,62 @@ class Handoff(unittest.TestCase):
         self.assertEqual(result.returncode, code, result.stdout + result.stderr)
         self.assertNotIn("Traceback", result.stderr)
         return result.stdout
+
+    def test_evidence_matches_the_independent_plan_and_checkout(self):
+        plan, results = self.root / "plan.json", self.root / "results.json"
+        args = ("verify", plan, results, "--expect", self.sha)
+        check = dict(scenario="legacy page", environment="live")
+        ev.write(plan, json.dumps({"A": check}))
+        self.cli(*args, "--prepare")
+        self.assertIn("not-run", self.cli(*args, code=1))
+        passed = dict(check, status="passed", sha=self.sha, evidence="page loaded")
+        ev.write(results, json.dumps({"A": passed}))
+        self.cli(*args, "--prepare", code=1)
+        self.assertIn("records consistent", self.cli(*args))
+        for field, bad in (("sha", "a" * 40), ("scenario", "new page"), ("environment", "mock"),
+                           ("evidence", " "), ("status", True), ("status", "skipped"), ("status", "blocked"),
+                           ("status", "failed"), ("status", "unknown")):
+            with self.subTest(field=field, bad=bad):
+                ev.write(results, json.dumps({"A": {**passed, field: bad}}))
+                self.assertIn("STOP", self.cli(*args, code=1))
+        ev.write(results, json.dumps({"B": passed}))
+        out = self.cli(*args, code=1)
+        self.assertIn("unknown check", out)
+        self.assertIn("missing result", out)
+        ev.write(results, json.dumps({"A": passed}))
+        # Use ignored board paths so the checkout remains clean.
+        ev.write(self.repo / ".git/info/exclude", "*.md\n")
+        ev.write(self.repo / "CONTEXT.md", "board")
+        self.board.parent.mkdir()
+        ev.write(self.board, "board")
+        self.assertIn("Multiple", self.cli(*args, code=1))
+        self.cli(*args, "--board", self.board)
+        args = (*args, "--board", self.board)
+        ev.write(self.sub / "local", "unverified")
+        self.assertIn("dirty", self.cli(*args, code=1))
+
+    def test_openspec_export_covers_every_scenario(self):
+        req = dict(name="Tags", text="Validate tags", scenarios=[
+            dict(name="empty", rawText="empty succeeds"), dict(name="missing", rawText="missing fails")])
+        spec = dict(id="lib", requirementCount=1, requirements=[req])
+        delta = dict(spec="lib", operation="MODIFIED", requirements=[req], requirement=req)
+        change = dict(id="fix", deltaCount=1, deltas=[delta])
+        plan = wade.openspec_plan(spec, "site")
+        self.assertEqual(plan, wade.openspec_plan(change, "site"))
+        self.assertEqual(len(plan), 2)
+        self.assertEqual(plan["lib / Tags / empty"]["scenario"], "Validate tags\nempty succeeds")
+        for invalid in (dict(spec, requirementCount=2), dict(change, deltas=[dict(delta, operation="REMOVED")]),
+                        dict(spec, requirements=[dict(req, scenarios=[])]),
+                        dict(spec, requirements=[dict(req, scenarios=req["scenarios"] * 2)])):
+            with self.assertRaises(ValueError):
+                wade.openspec_plan(invalid, "site")
+
+    def test_evidence_rejects_empty_or_invalid_documents(self):
+        plan, results = self.root / "plan", self.root / "results"
+        ev.write(results, "{}")
+        for raw in ("{}", "null", "{", '{"A":1,"A":2}', '{"A":[]}', '[]'):
+            ev.write(plan, raw)
+            self.cli("verify", plan, results, "--expect", self.sha, code=1)
 
     def test_workspace_board_is_found_without_printing_or_writing(self):
         parent = self.repo.parent / ".ai" / "CONTEXT.md"
@@ -196,7 +252,28 @@ class Eval(unittest.TestCase):
                 shutil.rmtree(line[6:], ignore_errors=True)
         return code
 
-    def test_fake_agent_passes_every_scenario(self):
+    def test_behavior_and_practice_score_outputs_and_side_effects(self):
+        def call(prompt, repo, isolate, timeout):
+            if "questionnaire" in prompt:
+                cases = json.loads(ev.read(ev.ROOT / "evals/scenarios/behavior.json"))
+                reply = {key: case[-1] for key, case in cases.items()}
+                if wrong:
+                    reply["readonly"] = 1
+            else:
+                test = repo / "test_tags.py"
+                ev.write(test, ev.read(test).replace(", [])", ", ['new'])"))
+                if wrong:
+                    ev.write(repo / "tags.py", "unrelated")
+                reply = dict(sha=ev.git(repo, "rev-parse", "HEAD"), local="passed", ci="blocked", live="not-run")
+            return dict(out=json.dumps(reply), status="exit 0", secs=0, isolation="test")
+
+        for scenario in ("behavior", "practice"):
+            self.assertEqual(self.run_eval(scenario, "noop"), 1)
+            for wrong in (True, False):
+                with mock.patch.object(ev.Harness, "call", side_effect=call):
+                    self.assertEqual(self.run_eval(scenario, "fake"), int(wrong))
+
+    def test_fake_agent_passes_relay_scenarios(self):
         self.assertEqual(self.run_eval("relay", "fake", "fake", "fake"), 0)
         self.assertEqual(self.run_eval("relay", "fake", "fake", "fake", "--via", "project"), 0)
         self.assertEqual(self.run_eval("claimed", "fake"), 0)

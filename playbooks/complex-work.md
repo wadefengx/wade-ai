@@ -1,5 +1,7 @@
 # 复杂任务
 
+长期契约按[需求变更](spec-driven.md)管理。已有可执行清单时直接补齐依赖和验收。跨库见[多仓库升级](multi-repo.md)。〔[SIM-009](../memory/sim.md#sim-009)〕
+
 适用场景：跨模块、改公开契约、数据迁移、涉及多个仓库、要多个 Agent 并行，或者预计要跨会话的任务。小改动按 [AGENTS.md](../AGENTS.md) 直接做。
 
 本文件取代已归档的 [Runtime v2](../archive/runtime-v2.md)。〔[SIM-005](../memory/sim.md#sim-005)〕项目或工具自带流程时，例如 spec-kit、superpowers，或者项目自己的 `.ai/`，按它们的流程走，本文件只补缺的部分。

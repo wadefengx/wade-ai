@@ -49,8 +49,14 @@
 
 ## 按任务读
 
+小修保持直接执行。长期需求优先复用项目流程，已有 OpenSpec 时沿用其变更和任务清单。接力板只引用任务并记录认领、阻塞和下一步。验收按场景逐项关联版本和环境。外部工具按需使用，缺工具时沿用 Markdown。〔[SIM-009](memory/sim.md#sim-009)〕
+
 | 什么时候 | 文件 |
 | --- | --- |
+| 排查缺陷或长调查 | [调试与回归](playbooks/debugging.md) |
+| 长期需求、契约变更、归档 | [需求变更](playbooks/spec-driven.md) |
+| 多仓库升级 | [依赖与验收](playbooks/multi-repo.md) |
+| 已有私有知识库、需要查上下游 | [本地知识检索](integrations/basic-memory.md) |
 | 修 bug、做迁移、发包、看 CI、验收 UI | [验证与回归](playbooks/verification.md) |
 | 跨模块、多仓库、多 Agent 或要写 spec 和计划 | [复杂任务](playbooks/complex-work.md) |
 | 扮演维护者评审，或处理 PR 评审意见 | [评审与修复循环](playbooks/review.md) |
