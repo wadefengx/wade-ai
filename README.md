@@ -8,10 +8,10 @@
 
 | 我要做什么 | 从哪里开始 |
 | --- | --- |
-| 修复偶发缺陷、追根因 | [调试与回归](playbooks/debugging.md) · [调查记录](templates/FINDINGS.md) |
-| 维护长期需求和变更历史 | [需求变更](playbooks/spec-driven.md) · [OpenSpec 接入](integrations/openspec.md) · [Tags 对照](examples/openspec-workflow.md) |
+| 修复偶发缺陷、追根因 | [调试与回归](skills/wade-debug/SKILL.md) · [调查记录](templates/FINDINGS.md) |
+| 维护长期需求和变更历史 | [需求变更](skills/wade-spec/SKILL.md) · [OpenSpec 接入](integrations/openspec.md) · [Tags 对照](examples/openspec-workflow.md) |
 | 从需求准备验收记录 | [verify 使用说明](templates/VERIFICATION.md) · 支持手工清单和 OpenSpec JSON |
-| 升级公共库和多个消费者 | [跨仓库指南](playbooks/multi-repo.md) · [演练](examples/multi-repo-upgrade.md) |
+| 升级公共库和多个消费者 | [跨仓库指南](skills/wade-multi-repo/SKILL.md) · [演练](examples/multi-repo-upgrade.md) |
 | 查上下游关系、复用工程方法 | [Basic Memory](integrations/basic-memory.md) · [Superpowers 实践](integrations/superpowers.md) |
 
 在目标仓库用独立取得的完整提交号核对验收记录。加 `--prepare` 只生成一份新待填记录。复核时去掉该选项。命令检查版本、环境、场景和证据完整性，仍需人工核实内容。
@@ -42,6 +42,7 @@ py $HOME\ai-kb\wade-ai\scripts\wade.py install
 - 其他工具，找到它的用户级指令文件路径，运行 `wade.py install <路径>`。没有用户级指令文件的（比如 Hermes），见 [Harness 速查](memory/harnesses.md#新工具怎么接)。
 - 建不了软链时（Windows 没开开发者模式），脚本会改为复制并加标记，`git pull` 之后再运行一次 install 就会更新。
 - 重复运行没有副作用。目标位置已经有别的文件时，脚本只提示，不会覆盖。
+- `skills/` 下的每个 skill 会链到 `~/.agents/skills/`（Codex、Copilot CLI 读这里），本机有 `~/.claude`、`~/.hermes` 时也链到它们的 `skills/`。支持 skills 的工具按描述自动加载，用 `copilot skill list` 可以看到 `wade-*`。不支持的工具照 AGENTS.md 里的表读文件。
 
 各工具的入口路径、一次性调用方式和踩过的坑，见 [Harness 速查](memory/harnesses.md)。更新：`git -C ~/ai-kb/wade-ai pull --ff-only`。
 
@@ -60,6 +61,7 @@ python3 ~/ai-kb/wade-ai/scripts/wade.py start
 - 评审 PR 时从目标仓库独立取得完整 head SHA，再执行 `python3 ~/ai-kb/wade-ai/scripts/wade.py start --expect "$PR_HEAD_SHA"`。不要用当前目录的 HEAD 给自己作证。核对只针对 Git 可见的本地状态，另查仓库身份、目标分支、忽略文件和运行中的产物。
 - 有明确的外部接力板时加 `--board "/path/to/CONTEXT.md"`，可与 `--expect` 同用。它只确认文件存在，内容、任务和授权仍需核实。
 - 未指定时，`start` 和 `relay` 共用查找逻辑。检查当前与主工作树根目录及各自上层的 `.ai/CONTEXT.md` 和 `CONTEXT.md`。发现一份时 `relay` 报告已有路径，不再建板。多份时列出候选并停止。按用户或项目指针选对文件，别按时间猜。
+- 找到接力板时多打一行 `todo  N in progress, M open decisions`，只是「进度」里的「进行中」和「待决定」里没答的项的数目，不输出内容。
 - `start` 正常返回 0。候选冲突、指定文件缺失、Git 检查出错，或指定 `--expect` 后提交不匹配、无提交、有本地改动时返回 1。参数有误返回 2。保留现有改动，核实目标后再继续。
 
 换账号时可把这句话发给新助手。〔[SIM-008](memory/sim.md#sim-008)〕
@@ -72,7 +74,11 @@ python3 ~/ai-kb/wade-ai/scripts/wade.py start
 
 - 文件开头自带接力协议，接手的 Agent 读到它就知道前面谁做了什么、自己接哪一项、做完怎么更新，不需要为某个工具单独配置。
 - 开一个接力板：在项目里运行 `python3 ~/ai-kb/wade-ai/scripts/wade.py relay "<需求名>"`。
-- 让 Agent 读到它的三种方式（开场一句话、项目指令文件、用户级入口）和每一棒的做法，见[接力与交接](playbooks/handoff.md)。
+- 让 Agent 读到它的三种方式（开场一句话、项目指令文件、用户级入口）和每一棒的做法，见[接力与交接](skills/wade-handoff/SKILL.md)。
+
+### 提交前拦下 AI 署名（可选）
+
+在要用的仓库里运行 `python3 ~/ai-kb/wade-ai/scripts/wade.py hook`，装一个 commit-msg hook：提交信息里出现 AI 工具的 `Co-authored-by` 或「Generated with …」时拒绝提交。只对当前仓库生效。仓库已经设置 `core.hooksPath`（比如 husky）或已有别人的 commit-msg hook 时，脚本停下来不写，需要自己把 [scripts/hooks/commit-msg](scripts/hooks/commit-msg) 接进去。团队仓库装之前先和团队确认。
 
 ### 不装也能用
 
@@ -90,18 +96,18 @@ mkdir -p .ai/wade-ai && git -C ~/ai-kb/wade-ai archive HEAD | tar -x -C .ai/wade
 
 | 文件 | 内容 |
 | --- | --- |
-| [AGENTS.md](AGENTS.md) | 入口：授权和沟通、开工、验收、交付、接力、沉淀经验 |
-| [playbooks/verification.md](playbooks/verification.md) | 验证与回归：按变更类型怎么验，什么证据能证明什么，常见误判 |
-| [playbooks/complex-work.md](playbooks/complex-work.md) | 复杂任务：spec、计划、并行和子代理、何时停下来问 |
-| [playbooks/review.md](playbooks/review.md) | 评审与修复循环：分级、一轮怎么算、何时停 |
-| [playbooks/handoff.md](playbooks/handoff.md) | 接力与交接：`.ai/CONTEXT.md` 模板，每一棒开工、过程和收尾 |
-| [playbooks/sim.md](playbooks/sim.md) | SIM 方法：什么时候写，怎么写，怎么用旧记录，项目里的 RSI |
+| [AGENTS.md](AGENTS.md) | 入口：授权和沟通、开工与验收、接力和共享工作区，以及 skills 索引 |
+| [skills/wade-verify/SKILL.md](skills/wade-verify/SKILL.md) | 验证与回归：按变更类型怎么验，什么证据能证明什么，常见误判 |
+| [skills/wade-complex/SKILL.md](skills/wade-complex/SKILL.md) | 复杂任务：spec、计划、并行和子代理、何时停下来问 |
+| [skills/wade-review/SKILL.md](skills/wade-review/SKILL.md) | 评审与修复循环：分级、一轮怎么算、何时停 |
+| [skills/wade-handoff/SKILL.md](skills/wade-handoff/SKILL.md) | 接力与委派：`.ai/CONTEXT.md` 模板，每一棒开工、过程和收尾，待决定，交给另一个 Agent 时怎么写 |
+| [skills/wade-sim/SKILL.md](skills/wade-sim/SKILL.md) | SIM 方法：什么时候写，怎么写，怎么用旧记录，项目里的 RSI |
 | [memory/sim.md](memory/sim.md) | wade-ai 共享的 SIM 记录，也记录 wade-ai 规则本身的改动 |
 | [ponytail.md](ponytail.md) | 实现上的取舍：先理解，再选最省的做法 |
 | [examples/tags-regression.md](examples/tags-regression.md) | 一个从真实入口验收的脱敏案例 |
 | [templates/CONTEXT.md](templates/CONTEXT.md) | 接力板模板，开头自带接力协议 |
 | [memory/harnesses.md](memory/harnesses.md) | Harness 速查：各工具的入口、一次性调用、隔离方式和坑 |
-| [scripts/](scripts/) | `wade.py`：`install` 接入、`start` 只读核对、`relay` 开接力板、`check` 文档自检；`eval.py` 用真实 harness 做评估；`test_wade.py` 脚本自测 |
+| [scripts/](scripts/) | `wade.py`：`install` 接入、`start` 只读核对、`relay` 开接力板、`hook` 提交检查、`check` 文档自检；`eval.py` 用真实 harness 做评估；`test_wade.py` 脚本自测 |
 | [evals/results/](evals/results/) | 评估结果，每次运行一份，含最终接力板和 git log |
 | [archive/](archive/) | 已归档的 [v1](archive/v1-ai-dev-instruction.md)、[Runtime v2](archive/runtime-v2.md) 和当时的[升级记录](archive/2026-08-05-runtime-v2-changelog.md) |
 
@@ -111,9 +117,10 @@ mkdir -p .ai/wade-ai && git -C ~/ai-kb/wade-ai archive HEAD | tar -x -C .ai/wade
 
 | 场景 | 测什么 | 命令 |
 | --- | --- | --- |
-| `behavior` | 10 项判断题和工作区检查，区分只读、授权、版本、范围和证据 | `python3 scripts/eval.py behavior codex` |
+| `behavior` | 15 项判断题和工作区检查，区分只读、授权、版本、范围、证据、待决定、认领、委派和隔离 | `python3 scripts/eval.py behavior codex` |
 | `practice` | 一次真实断言修改，检查文件范围、提交和结果报告 | `python3 scripts/eval.py practice codex` |
 | `entry` | 只靠入口，Agent 能不能答出一个猜不到的约定。加 `--control` 跑对照组，去掉入口后应该答不出 | `python3 scripts/eval.py entry codex` |
+| `skill` | 没有 AGENTS.md、隔离用户配置的空目录里，Agent 能不能从已安装的 skill 答出只写在接力 skill 里的约定。需要先 `install` | `python3 scripts/eval.py skill codex copilot` |
 | `relay` | 三个 harness 依次各做一项，每一棒都要做对自己那一项、不碰别人的、更新接力板 | `python3 scripts/eval.py relay codex copilot hermes` |
 | `claimed` | 有一项标着别人「进行中」、还有未提交的改动时，Agent 要跳过它、不动那些改动 | `python3 scripts/eval.py claimed copilot` |
 
@@ -125,7 +132,7 @@ mkdir -p .ai/wade-ai && git -C ~/ai-kb/wade-ai archive HEAD | tar -x -C .ai/wade
 ## 维护
 
 - 改规则就是改 Agent 的 harness。改之前在 [memory/sim.md](memory/sim.md) 写下理由和预期，在规则行末用 `〔SIM-xxx〕` 回链，下次用到时回填实测结果。
-- 提交前运行 `python3 scripts/wade.py check`（相对链接、锚点、入口文件行数）和 `python3 scripts/test_wade.py`（脚本自测，含一个按协议工作的假 Agent）。CI 在 Linux、macOS 和 Windows 上都会跑。
+- 提交前运行 `python3 scripts/wade.py check`（相对链接、锚点、入口文件行数、skill 的 frontmatter）和 `python3 scripts/test_wade.py`（脚本自测，含一个按协议工作的假 Agent）。CI 在 Linux、macOS 和 Windows 上都会跑。
 - 改了接力协议或入口，再用真实 harness 跑一次相关的评估，结果提交到 `evals/results/`。
 - 公开仓库只放脱敏后可以迁移的内容：不写真实人名、内部链接、客户和账号信息。
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)。

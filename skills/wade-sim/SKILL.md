@@ -1,3 +1,8 @@
+---
+name: wade-sim
+description: Wade 的 SIM（Self-Improvement Memory）方法：何时记、写在哪里、验证前预期、实测和迁移判断。Use when the same root cause recurs, after costly rework or a missed check, or when changing rules, tools, CI or harness.
+---
+
 # SIM · Self-Improvement Memory
 
 SIM 出自 Google Cloud AI 和宾州州立大学的一篇论文（[arXiv 2611.18856](https://arxiv.org/html/2611.18856v1)，[虎嗅解读](https://www.huxiu.com/article/4907380.html)）。在论文的设定里，一个优化器反复修改 Agent 的 harness，也就是给 Agent 配置的上下文、工具、执行和验收机制。SIM 按反复出现的问题分组，记录每次改动的理由、改动前的预测、实测结果和评估的上下文，下一轮再决定是保留、调整、替换还是撤回。
@@ -8,7 +13,7 @@ SIM 出自 Google Cloud AI 和宾州州立大学的一篇论文（[arXiv 2611.18
 - 代码任务上，10 组对照中有 9 组带 SIM 的更好。不带 SIM 的运行误以为继承来的完成门禁是自己第一轮加的，围绕它反复收紧和修补。
 - 场景相近时，具体用例的证据可以多参考。基准和模型都换了时，要降低它的权重，但不少机制层面的经验仍能直接复用或改写后复用（论文 Table 8）。
 
-在 wade-ai 里，Agent 读的规则（AGENTS.md 和 playbooks）就是 harness。项目里的规则、测试、CI 门禁和脚本也是。
+在 wade-ai 里，Agent 读的规则（AGENTS.md 和 skills）就是 harness。项目里的规则、测试、CI 门禁和脚本也是。
 
 ## 什么时候写
 
@@ -22,7 +27,7 @@ SIM 出自 Google Cloud AI 和宾州州立大学的一篇论文（[arXiv 2611.18
 ## 写在哪里
 
 - 项目的记录用项目已有的工程笔记。没有的话，默认放在 `.ai/memory/sim.md`，进不进 git 按项目约定。
-- 脱敏后能跨项目用的，整理进 [wade-ai 的 SIM 记录](../memory/sim.md)。不写真实人名、内部链接、客户和账号信息。
+- 脱敏后能跨项目用的，整理进 [wade-ai 的 SIM 记录](../../memory/sim.md)。不写真实人名、内部链接、客户和账号信息。
 
 ## 用旧记录之前
 
@@ -58,7 +63,7 @@ SIM 出自 Google Cloud AI 和宾州州立大学的一篇论文（[arXiv 2611.18
 | SIM | 项目的 `.ai/memory/sim.md` |
 | 换基准、换模型后继续优化 | 换项目，或者从 Codex 换到 Copilot、OpenCode 接着做 |
 
-两份文件分工不同：[接力板](handoff.md) `.ai/CONTEXT.md` 记任务做到哪了，SIM 记规则和检查为什么这样改、效果怎么样。下一棒先读接力板接上进度，遇到相关的问题再查 SIM，避免重走上一棒撤回过的路，也不会把上一棒加的规则当成多余的删掉。
+两份文件分工不同：[接力板](../wade-handoff/SKILL.md) `.ai/CONTEXT.md` 记任务做到哪了，SIM 记规则和检查为什么这样改、效果怎么样。下一棒先读接力板接上进度，遇到相关的问题再查 SIM，避免重走上一棒撤回过的路，也不会把上一棒加的规则当成多余的删掉。
 
 和论文的差别：日常开发的样本少，也没有自动打分，所以不要每一棒都改规则。满足上面「什么时候写」的条件才改，改之前写下预期，下一次出现同类任务时回填实测。
 

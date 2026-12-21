@@ -1,0 +1,8 @@
+#!/bin/sh
+# wade-ai commit-msg: reject AI attribution in commit messages (see AGENTS.md).
+# ponytail: a keyword list, not a classifier; extend it when a new tool adds its own trailer.
+pattern='^co-authored-by:.*(copilot|claude|codex|openai|anthropic|chatgpt|gemini|cursor|devin)|(generated|written) (with|by) .*(copilot|claude|codex|chatgpt|gemini|cursor)'
+if grep -v '^#' "$1" | grep -iE "$pattern" >&2; then
+  echo "commit-msg: remove the AI attribution line(s) above" >&2
+  exit 1
+fi

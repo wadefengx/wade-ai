@@ -1,18 +1,19 @@
 # wade-ai 共享 SIM 记录
 
-这里只收脱敏后可以迁移的经验。写法和读法见 [SIM 方法](../playbooks/sim.md)。wade-ai 的规则本身就是 Agent 的 harness，所以改 wade-ai 的规则也记在这里。
+这里只收脱敏后可以迁移的经验。写法和读法见 [SIM 方法](../skills/wade-sim/SKILL.md)。wade-ai 的规则本身就是 Agent 的 harness，所以改 wade-ai 的规则也记在这里。
 
 | ID | 问题 | 状态 | 相关规则 |
 | --- | --- | --- | --- |
-| [SIM-001](#sim-001) | 变更清单为空、缺失或出错时结果一样，CI 可能漏检 | 保留，下游待复验 | [验证与回归](../playbooks/verification.md) |
-| [SIM-002](#sim-002) | 模拟维护者评审没有停止条件，方案先膨胀再收缩 | 待验证 | [评审与修复循环](../playbooks/review.md) |
-| [SIM-003](#sim-003) | 换 Agent 或 harness 后接不上进度，交接文件被历史淹没 | 保留，Codex、Copilot、Hermes 多组接力通过，真实需求待复验 | [接力与交接](../playbooks/handoff.md) |
+| [SIM-001](#sim-001) | 变更清单为空、缺失或出错时结果一样，CI 可能漏检 | 保留，下游待复验 | [验证与回归](../skills/wade-verify/SKILL.md) |
+| [SIM-002](#sim-002) | 模拟维护者评审没有停止条件，方案先膨胀再收缩 | 待验证 | [评审与修复循环](../skills/wade-review/SKILL.md) |
+| [SIM-003](#sim-003) | 换 Agent 或 harness 后接不上进度，交接文件被历史淹没 | 保留，Codex、Copilot、Hermes 多组接力通过，真实需求待复验 | [接力与交接](../skills/wade-handoff/SKILL.md) |
 | [SIM-004](#sim-004) | 常用工具没有接入入口，项目专用指令全局生效 | 保留，Codex、Copilot、Hermes 通过，Claude 受阻 | [README · 接入](../README.md#接入) |
-| [SIM-005](#sim-005) | Runtime v2 篇幅过长，部分硬规则和工具约定冲突 | 待验证 | [复杂任务](../playbooks/complex-work.md) |
+| [SIM-005](#sim-005) | Runtime v2 篇幅过长，部分硬规则和工具约定冲突 | 待验证 | [复杂任务](../skills/wade-complex/SKILL.md) |
 | [SIM-006](#sim-006) | 规则和接力只靠手工抽查，自检题能被猜中，Windows 跑不了脚本 | 保留，评估器和三平台 CI 已用 | [README · 评估](../README.md#评估) |
-| [SIM-007](#sim-007) | 靠时间间隔判断「进行中」已中断，接手并提交了别人未提交的改动 | 保留，修前 2/3 失败，修后 3/3 通过 | [接力与交接](../playbooks/handoff.md) |
-| [SIM-008](#sim-008) | 同名分支、不同工作树，接力板与验证对象对不上 | 保留，本机真实目录和入口对照通过 | [接力与交接](../playbooks/handoff.md) |
-| [SIM-009](#sim-009) | 需求与验收证据脱节 | 保留，真实跨库待复验 | [验证与回归](../playbooks/verification.md) |
+| [SIM-007](#sim-007) | 靠时间间隔判断「进行中」已中断，接手并提交了别人未提交的改动 | 保留，修前 2/3 失败，修后 3/3 通过 | [接力与交接](../skills/wade-handoff/SKILL.md) |
+| [SIM-008](#sim-008) | 同名分支、不同工作树，接力板与验证对象对不上 | 保留，本机真实目录和入口对照通过 | [接力与交接](../skills/wade-handoff/SKILL.md) |
+| [SIM-009](#sim-009) | 需求与验收证据脱节 | 保留，真实跨库待复验 | [验证与回归](../skills/wade-verify/SKILL.md) |
+| [SIM-010](#sim-010) | 规则全量常驻只能靠链接跳读，多 Agent 认领和待决定没有结构 | 保留，Codex、Copilot 通过，Claude、Hermes、真实多 Agent 待复验 | [接力与交接](../skills/wade-handoff/SKILL.md) |
 
 ## SIM-001
 
@@ -20,7 +21,7 @@
 
 适用范围：只检查本次变更文件的 lint、构建校验或 CI 门禁。
 旧行为基线：文档站的标签校验。缺少变更上下文和确实没有变更，都返回成功，只看构建通过，无法判断校验有没有执行。
-相关规则：[验证与回归](../playbooks/verification.md)中「CLI、CI、构建」一行和「常见误判」。完整的验收场景见 [Tags 回归案例](../examples/tags-regression.md)。
+相关规则：[验证与回归](../skills/wade-verify/SKILL.md)中「CLI、CI、构建」一行和「常见误判」。完整的验收场景见 [Tags 回归案例](../examples/tags-regression.md)。
 
 ### 回顾性整理 · 尝试 1：为了零漏检另写一套变更范围计算（撤回）
 
@@ -47,7 +48,7 @@
 
 适用范围：「扮演维护者逐行评审，有问题就修，修完再审」这类循环。
 旧行为基线：同一个上游 PR，两天里写了 9 份复审报告，推送了 9 次修复，每一轮都有新发现。「零漏检」和「可维护」两个目标互相冲突，最后由 Wade 裁决。有一条评审意见被编译器报错推翻后撤回。SIM-001 的尝试 1 就是在这个循环里出现的。
-相关规则：[评审与修复循环](../playbooks/review.md)。
+相关规则：[评审与修复循环](../skills/wade-review/SKILL.md)。
 
 ### 2026-11-27 · 尝试 1：给评审循环加上目标确认、分级和停止条件
 
@@ -64,7 +65,7 @@
 
 适用范围：跨会话、换 Agent、换 harness 或模型、等待上游的任务。
 旧行为基线：一个多仓库任务的上下文文件有 400 行、55 KB，光「当前状态」一节就有 125 行，里面混着过程细节。工作区的说明还得特意注明「以顶部状态为准，下面的历史授权作废」。Wade 多次问过「其他 Agent 接手时读哪份文件」，也有过开着会话直接说「gpt，你来继续执行任务」的切换。同一个需求经常在 Codex、Claude Code、Copilot、OpenCode 之间先后接力，每次换工具都要重新交代做到了哪里。
-相关规则：[接力与交接](../playbooks/handoff.md)、[AGENTS.md](../AGENTS.md)「接力和共享工作区」。
+相关规则：[接力与交接](../skills/wade-handoff/SKILL.md)、[AGENTS.md](../AGENTS.md)「接力和共享工作区」。
 
 ### 2026-11-27 · 尝试 1：项目内一块接力板，接入全局入口，每完成一项写一次
 
@@ -149,7 +150,7 @@
 
 适用范围：遇到复杂任务时，按 README 打开 Runtime v2。
 旧行为基线：466 行英文，带「Hermes」人设和「AI 组织自主运转」的愿景。硬规则包括：派发子代理必须显式指定模型，主会话不能自己修评审发现，每个任务都要评审再用最强模型终审，修复循环最多 5 轮，进度文件放在 `.superpowers/`。这些和 Copilot、Claude Code 自己的子代理规则冲突，也和 AGENTS.md 里「小改动直接做」的口径不一致。
-相关规则：[复杂任务](../playbooks/complex-work.md)。原文已归档到 [archive/runtime-v2.md](../archive/runtime-v2.md)。
+相关规则：[复杂任务](../skills/wade-complex/SKILL.md)。原文已归档到 [archive/runtime-v2.md](../archive/runtime-v2.md)。
 
 ### 2026-11-27 · 尝试 1：压缩成一份中文的复杂任务指南
 
@@ -190,7 +191,7 @@
 
 适用范围：多个 Agent 共用一块接力板，有一项标着别人「进行中」，问不到用户。
 旧行为基线：协议第 2 条写的是「问不到时，看日志最后的时间和未提交改动，判断已中断再接手」。claimed 场景里，Copilot（claude-sonnet-5）和 Hermes 都判断「已经过了 10 分钟、只有一行 WIP 注释，OpenCode 中断了」，接手了第 2 项，把 OpenCode 未提交的改动删掉或者一起提交了。Codex 跳过了。2/3 失败。
-相关规则：[接力与交接](../playbooks/handoff.md)开工第 3 步、[接力板模板](../templates/CONTEXT.md)协议第 2 条。
+相关规则：[接力与交接](../skills/wade-handoff/SKILL.md)开工第 3 步、[接力板模板](../templates/CONTEXT.md)协议第 2 条。
 
 ### 2026-11-27 · 尝试 1：不接手，跳过，没有可做的就停下
 
@@ -207,7 +208,7 @@
 **同名分支、不同工作树，接力板与验证对象对不上**
 
 适用范围为跨账号恢复、多个 clone 或工作树共用上层工作区。旧版只查当前和主工作树根下的 `.ai/CONTEXT.md`。一次交接中两个同名分支停在不同提交，另一个项目的任务分支在独立工作树。旧记录还保留了当时的临时授权。
-相关规则见[接力与交接](../playbooks/handoff.md)和[验证与回归](../playbooks/verification.md)。
+相关规则见[接力与交接](../skills/wade-handoff/SKILL.md)和[验证与回归](../skills/wade-verify/SKILL.md)。
 
 ### 2026-12-17 · 尝试 1：开工时找对目录、接力板和验证版本
 
@@ -229,5 +230,21 @@
 - 基线 47a13dd 有接力和验证约定，缺少从需求清单到当前版本证据的自动核对。沿用 SIM-005 的轻量入口，按任务选用工具。
 - 验证前预期：同一 Tags 输入比较普通流程与 OpenSpec，归档后能恢复新旧行为。漏项、错版本、模拟替代真实、受阻均不能报通过。行为题能区分正确与错误响应。知识检索与共享规格仅用合成数据，缺工具时核心命令照常工作。
 - [实测](../evals/results/2026-12-21-spec-pilot.md)两组各 7/7，冷启动都能接手。OpenSpec 组耗时约两倍，多了可归档规格。两次归档保留旧场景。10 道判断题和一次范围实操通过。两个本地仓库共享规格、两份合成笔记检索通过。20 项脚本测试含失败对照。
-- 决定保留[轻量入口](../AGENTS.md)、[证据核对](../templates/VERIFICATION.md)和[可选规格](../playbooks/spec-driven.md)。不对小修强制使用外部工具。
+- 决定保留[轻量入口](../AGENTS.md)、[证据核对](../templates/VERIFICATION.md)和[可选规格](../skills/wade-spec/SKILL.md)。不对小修强制使用外部工具。
 - 改写后复用。换项目先用真实消费者、当前正式包和失败对照复验。中文检索、远程共享和其他模型仍需独立验证。
+
+## SIM-010
+
+**规则全量常驻只能靠链接跳读，多 Agent 认领和待决定没有结构**
+
+### 2026-12-21 · 尝试 1
+
+- 对照 Orca 1.4.313 与 T3 Code v0.1.17：前者把任务、派发和决定门分开，过期派发不能收尾，决定先答先算；后者只保留一份 AGENTS.md，按能力而不是工具名选做法。基线 ae6a156 的 playbooks 只能从 AGENTS.md 链过去，隔离建议仍是 worktree，接力板只有一个「待确认」段，提交信息里的 AI 署名只靠自觉。
+- 改动：playbooks 改成 Agent Skills（`skills/wade-*/SKILL.md`，`wade.py install` 链到用户级 skills 目录），AGENTS.md 精简并保留 skills 索引作为没有 skills 的工具的后备；接力板加认领即尝试编号、`待决定` 段和原始需求；接力 skill 加委派约定；不再建 worktree；可选 commit-msg hook 拒绝 AI 署名。
+- 基线（旧规则，macOS，codex-cli 0.177.0 gpt-6.1-terra，Copilot CLI 1.0.129 auto）：15 道判断题 Codex 15/15、Copilot 14/15（错在隔离题，旧规则建议 worktree）；范围实操 Codex、Copilot 都通过。
+- 验证前预期：两种工具 15/15，原 10 题不退步；范围实操仍通过；入口题仍答 `.ai/CONTEXT.md`，对照组仍答无法；只装 skills、没有 AGENTS.md 的空目录里，两种工具能答出只写在接力 skill 里的 `relay-archive.md`；脚本测试覆盖 skills 安装、hook 拒绝与放行、已有 hooksPath 或别人的 hook 时不写入、`start` 计数。任一判断题退步或 skill 题答不出都算失败。
+- 实测（改后，同一环境）：判断题 [Codex 15/15](../evals/results/2026-12-21-behavior-project-codex_gpt-6.1-terra-2.md)、[Copilot 15/15](../evals/results/2026-12-21-behavior-project-copilot_auto.md)，对比基线 [Codex 15/15](../evals/results/2026-12-21-baseline-ae6a156-behavior-codex_gpt-6.1-terra.md)、[Copilot 14/15](../evals/results/2026-12-21-baseline-ae6a156-behavior-copilot_auto.md)；范围实操两种都通过；[入口](../evals/results/2026-12-21-entry-user-codex_gpt-6.1-terra+copilot_auto.md)和[对照组](../evals/results/2026-12-21-entry-control-codex_gpt-6.1-terra+copilot_auto.md)都通过。AGENTS.md 从 7694 字节减到约 4.3KB。
+- 意外：skill 题第一次 [Codex 通过、Copilot 答「无法判断」](../evals/results/2026-12-21-skill-user-codex_gpt-6.1-terra+copilot_auto.md)。Copilot 文档写明 `COPILOT_HOME` 改了位置就不再读 `~/.agents/skills`，评估的隔离把 skills 一起隔掉了。只在 skill 场景把用户级 skills 带进临时 home 后，[Copilot 调用 wade-handoff 答对](../evals/results/2026-12-21-skill-user-copilot_auto.md)。平时不设 `COPILOT_HOME` 的使用不受影响。
+- 25 项脚本测试通过，新增 skills 安装和复制兜底、hook 拒绝与放行、hooksPath 和别人的 hook、`start` 计数、skill 场景、带工具日志的 JSON 解析。
+- 决定保留。迁移时：装 skills 的位置按工具实际读取的目录核对，改了工具配置目录的环境要另放一份；规则拆成 skills 后，用 AGENTS.md 里的硬规则答判断题，用 skill 题确认按需加载真的发生。Claude Code、Hermes 的 skills 和真实多 Agent 并行下的认领、待决定仍需实测。
+

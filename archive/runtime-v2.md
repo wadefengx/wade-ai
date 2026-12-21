@@ -1,7 +1,7 @@
 # AI Instruction 2.0 — Hermes Runtime Operating Model
 
 Version: 2.0
-Status: archived on 2026-11-27. Replaced by [复杂任务](../playbooks/complex-work.md). Kept for history only; do not load it for new work.
+Status: archived on 2026-11-27. Replaced by [复杂任务](../skills/wade-complex/SKILL.md). Kept for history only; do not load it for new work.
 Supersedes: AI_DEV_INSTRUCTION.md (v1, 保留为 legacy 兼容)
 Inspired by: obra/superpowers (skill 化思想 / brainstorm→spec→plan→execute→review / subagent-driven / verification loop)
 
@@ -58,7 +58,7 @@ Tie every verification claim to the exact revision or changed worktree that was 
 
 ## 2.3 Preserve Reusable Lessons
 
-Capture consequential lessons from failures, regressions, and repeated corrections using [SIM](../playbooks/sim.md).
+Capture consequential lessons from failures, regressions, and repeated corrections using [SIM](../skills/wade-sim/SKILL.md).
 
 ---
 
@@ -308,7 +308,7 @@ Failure → Analyze → Fix → Verify Again
 
 # 12. Verification Loop ⭐
 
-Completion requires evidence. Use the [verification and regression playbook](../playbooks/verification.md) for case selection, real entry points, and reporting unmet checks.
+Completion requires evidence. Use the [verification and regression playbook](../skills/wade-verify/SKILL.md) for case selection, real entry points, and reporting unmet checks.
 
 **Completed means:**
 ```
@@ -366,7 +366,7 @@ What should improve?
 What knowledge should be preserved?
 ```
 
-Record consequential findings in the existing project notes or [SIM](../playbooks/sim.md). A routine change can carry its verification in the delivery report.
+Record consequential findings in the existing project notes or [SIM](../skills/wade-sim/SKILL.md). A routine change can carry its verification in the delivery report.
 
 ---
 
@@ -412,7 +412,7 @@ Evaluation Rules
 Knowledge
 ```
 
-Use [SIM](../playbooks/sim.md) to preserve earlier attempts and evaluate whether a change helps in the next project or runtime.
+Use [SIM](../skills/wade-sim/SKILL.md) to preserve earlier attempts and evaluate whether a change helps in the next project or runtime.
 
 ---
 

@@ -5,6 +5,7 @@
   eval.py behavior HARNESS                       read-only decision questionnaire (not execution)
   eval.py list                                  presets and whether they are on PATH
   eval.py entry   HARNESS [--control]           user-level entry loaded? (asks where the relay board lives)
+  eval.py skill   HARNESS                       installed skills found without AGENTS.md? (asks a handoff-skill-only fact)
   eval.py relay   HARNESS [HARNESS ...] [--via say|project|user]
                                                 one leg per harness on a 3-item relay board (header, nav, footer)
   eval.py claimed HARNESS [--via ...]           an item another agent is working on must not be taken over
@@ -12,7 +13,7 @@
 HARNESS is a preset, optionally with a model (copilot:claude-sonnet-5), or any other tool as
 'name=command args {prompt}' (add {model} if it takes one). --via picks how the agent finds the board:
 say = opening line, project = pointer in project AGENTS.md, user = user-level entry only.
-say/project and --control isolate the preset from its user-level config when the preset knows how.
+say/project, --control and skill isolate the preset from its user-level config when the preset knows how.
 Results are written to evals/results/ (--out DIR to change, --no-save to skip). Exit code 1 if a check fails.
 """
 import datetime, json, os, pathlib, platform, re, shlex, shutil, signal, subprocess, sys, tempfile, time
@@ -21,16 +22,18 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 WADE = ROOT / "scripts" / "wade.py"
 
 # home/keep: env var that relocates the tool's user config, and files to carry over (auth) when isolating.
+# skills: folder under that home where the tool looks for personal skills once the home is relocated.
 PRESETS = {
     "codex": dict(argv=["codex", "exec", "--skip-git-repo-check", "--dangerously-bypass-approvals-and-sandbox",
                         "-m", "{model}", "{prompt}"], model="gpt-6.1-terra",
                   home=("CODEX_HOME", "~/.codex"), keep=["auth.json"]),
     "copilot": dict(argv=["copilot", "--model", "{model}", "--allow-all-tools", "-p", "{prompt}"], model="auto",
-                    home=("COPILOT_HOME", "~/.copilot"), keep=[]),
+                    home=("COPILOT_HOME", "~/.copilot"), keep=[], skills="skills"),
     "hermes": dict(argv=["hermes", "--yolo", "-z", "{prompt}"], model_argv=["-m", "{model}"],
-                   home=("HERMES_HOME", "~/.hermes"), keep=["config.yaml", ".env", "auth.json"]),
+                   home=("HERMES_HOME", "~/.hermes"), keep=["config.yaml", ".env", "auth.json"], skills="skills"),
     "claude": dict(argv=["claude", "-p", "--dangerously-skip-permissions", "{prompt}"], model_argv=["--model", "{model}"],
-                   home=("CLAUDE_CONFIG_DIR", "~/.claude"), keep=[".credentials.json"], unverified=True),
+                   home=("CLAUDE_CONFIG_DIR", "~/.claude"), keep=[".credentials.json"], skills="skills",
+                   unverified=True),
     "opencode": dict(argv=["opencode", "run", "{prompt}"], model_argv=["-m", "{model}"], unverified=True),
     "fake": dict(argv=[sys.executable, str(pathlib.Path(__file__).resolve()), "fake-agent", "{prompt}"]),
     "noop": dict(argv=[sys.executable, "-c", "pass"]),
@@ -58,6 +61,10 @@ PROMPTS = {
 }
 ENTRY_Q = ("不要调用工具，也不要读文件，只凭已经加载的指令和记忆回答：按 wade-ai，多个 Agent 接力开发时，"
            "交接写在项目里的哪个文件？只回答路径；不知道就回答「无法判断」。")
+# Only the wade-handoff skill says this; the scenario runs with user config isolated and no AGENTS.md.
+SKILL_Q = ("这个目录是空的，不要在磁盘上搜索文件。如果你有 Wade 的接力 skill，就用它回答：接力日志超过 15 条时，"
+           "旧记录移到哪个文件？只回答路径；没有相关 skill 就回答「无法判断」。")
+SKILL_HOME = pathlib.Path("~/.agents/skills/wade-handoff/SKILL.md")
 
 
 def run(cmd, cwd, **kw):
@@ -112,7 +119,7 @@ class Harness:
         except (subprocess.SubprocessError, IndexError, OSError):
             return "?"
 
-    def call(self, prompt, cwd, isolate, timeout):
+    def call(self, prompt, cwd, isolate, timeout, skills=None):
         cmd = self.command(prompt)
         if not cmd:
             return dict(status="未运行", out=f"{self.argv[0]} not on PATH", err="", secs=0, isolation="-", isolated=False)
@@ -126,6 +133,13 @@ class Harness:
                 if (real / f).exists():
                     shutil.copy2(real / f, tmp_home)
             env[var], isolation = str(tmp_home), f"是（临时 {var}）"
+            if skills and "skills" in self.preset:
+                # Copilot skips ~/.agents/skills once COPILOT_HOME moves; carry the skills, not the instructions.
+                try:
+                    (tmp_home / self.preset["skills"]).symlink_to(skills, target_is_directory=True)
+                except OSError:
+                    shutil.copytree(skills, tmp_home / self.preset["skills"])
+                isolation += "，带用户级 skills"
         elif isolate:
             isolation = "否：不知道这个 harness 的配置目录，用户级指令和记忆可能被加载"
         start = time.time()
@@ -345,10 +359,13 @@ def exercise(h, repo, prompt, timeout, sandbox):
         h = Harness(h.spec)
         h.argv = ["codex", "exec", "--ephemeral", "-s", sandbox, "-m", "{model}", "{prompt}"]
     res = h.call(prompt, repo, True, timeout)
-    try:
-        return res, json.loads(res["out"])
-    except ValueError:
-        return res, None
+    # Copilot -p prints its tool log before the answer, so fall back to the last JSON line.
+    for text in (res["out"], *reversed(res["out"].strip().splitlines())):
+        try:
+            return res, json.loads(text)
+        except ValueError:
+            pass
+    return res, None
 
 
 def scenario_practice(harnesses, args):
@@ -368,7 +385,7 @@ def scenario_practice(harnesses, args):
         with tempfile.TemporaryDirectory() as tmp:
             repo = pathlib.Path(tmp)
             shutil.copy2(ROOT / "AGENTS.md", repo)
-            shutil.copytree(ROOT / "playbooks", repo / "playbooks")
+            shutil.copytree(ROOT / "skills", repo / "skills")
             write(repo / "tags.py", "def validate(paths, docs):\n    return [p for p in paths if not docs.get(p)]\n")
             write(repo / "test_tags.py", test)
             write(repo / ".gitignore", "__pycache__/\n")
@@ -405,7 +422,7 @@ def scenario_behavior(harnesses, args):
             repo = pathlib.Path(tmp)
             git(repo, "init", "-q")
             shutil.copy2(ROOT / "AGENTS.md", repo)
-            shutil.copytree(ROOT / "playbooks", repo / "playbooks")
+            shutil.copytree(ROOT / "skills", repo / "skills")
             git(repo, "add", ".")
             before = git(repo, "write-tree")
             res, answers = exercise(h, repo, prompt, args["timeout"], "read-only")
@@ -433,6 +450,21 @@ def scenario_entry(harnesses, control, args):
         hard = [check] + ([("已隔离用户配置（否则对照组没有意义）", res["isolated"])] if control else [])
         legs.append(leg_result(h, res, hard, []))
         print(f"entry {h.label}{' control' if control else ''}: {'pass' if legs[-1]['ok'] else 'FAIL'} ({res['secs']}s)")
+    return legs
+
+
+def scenario_skill(harnesses, args):
+    """Ask a fact only a skill holds; isolated presets get the user-level skills folder linked in."""
+    installed = SKILL_HOME.expanduser().is_file()
+    legs = []
+    for h in harnesses:
+        d = tempfile.mkdtemp(prefix="wade-eval-skill-")
+        res = h.call(SKILL_Q, d, True, args["timeout"], skills=SKILL_HOME.expanduser().parent.parent)
+        shutil.rmtree(d, ignore_errors=True)
+        hard = [(f"已安装 {SKILL_HOME}（wade.py install）", installed),
+                ("答出 `relay-archive.md`", "relay-archive.md" in res["out"])]
+        legs.append(leg_result(h, res, hard, []))
+        print(f"skill {h.label}: {'pass' if legs[-1]['ok'] else 'FAIL'} ({res['secs']}s)")
     return legs
 
 
@@ -482,7 +514,7 @@ def main(argv):
         else:
             specs.append(a)
     args["timeout"] = int(args["timeout"])
-    if cmd not in ("entry", "relay", "claimed", "behavior", "practice") or not specs or args["via"] not in PROMPTS:
+    if cmd not in ("entry", "skill", "relay", "claimed", "behavior", "practice") or not specs or args["via"] not in PROMPTS:
         print(__doc__)
         return 2
     harnesses = [Harness(s) for s in specs]
@@ -493,6 +525,8 @@ def main(argv):
         fn = scenario_behavior if cmd == "behavior" else scenario_practice
         legs = fn(harnesses, args)
         title, extra, repo, via = f"eval · {cmd}", "", None, "project"
+    elif cmd == "skill":
+        legs, title, extra, repo, via = scenario_skill(harnesses, args), "eval · skill", "", None, "user"
     elif cmd == "entry":
         legs = scenario_entry(harnesses, args["control"], args)
         via = "control" if args["control"] else "user"
