@@ -2,6 +2,16 @@
 
 已有 [OpenSpec](https://github.com/Fission-AI/OpenSpec) 项目先看配置和活动变更。新项目只在确定要维护长期规格时接入，先用临时目录演练。单次修复沿用[调试指南](../skills/wade-debug/SKILL.md)。〔[SIM-009](../memory/sim.md#sim-009)〕
 
+```mermaid
+flowchart LR
+  N["openspec new change"] --> I["按 status 依次写<br/>proposal、design、specs、tasks"]
+  I --> V["openspec validate --strict"]
+  V --> A["wade.py verify<br/>回到真实入口核实"]
+  A -- 证据不全 --> I
+  A -- 满足归档条件 --> R["openspec archive"]
+  R --> S["validate --specs --strict<br/>检查 Git 差异和保留场景"]
+```
+
 ## 单库
 
 试验版本为 Node 22.24.0、OpenSpec 2.4.1。可在工具目录运行 `npm install --prefix "$TOOLS" node@22.24.0 @fission-ai/openspec@2.4.1`，当前终端将 `$TOOLS/node_modules/.bin` 放到 PATH 开头。先核对 node 和 openspec 版本。不要在业务包中引入开发流程依赖。

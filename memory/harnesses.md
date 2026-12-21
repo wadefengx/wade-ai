@@ -45,6 +45,19 @@
 
 ## 新工具怎么接
 
+```mermaid
+flowchart TD
+  N["新工具"] --> I{"有用户级指令文件？"}
+  I -- 有 --> L["wade.py install &lt;路径&gt;<br/>只支持导入语法时手动加一行"]
+  I -- 没有 --> M{"有持久记忆或 SOUL.md？"}
+  M -- 有 --> W["写一条：开发任务先读 wade-ai 的 AGENTS.md"]
+  M -- 没有 --> P["靠项目 AGENTS.md 的指针<br/>或开场一句话"]
+  L --> E["eval.py entry / relay<br/>用自定义命令模板"]
+  W --> E
+  P --> E
+  E --> T["补进上面的表"]
+```
+
 1. 找它的用户级指令文件，运行 `wade.py install <路径>`。只支持导入语法的，手动加一行导入。
 2. 没有用户级指令文件的，看它有没有持久记忆或类似 Hermes 的 `SOUL.md`，写一条「开发任务先读 wade-ai 的 AGENTS.md；项目里有 `.ai/CONTEXT.md` 时先读」。都没有，就靠项目 `AGENTS.md` 里的指针或开场一句话，见[接力与交接](../skills/wade-handoff/SKILL.md#怎么让-agent-读到)。
 3. 用自定义命令模板跑一遍评估，`{prompt}` 是提示词的位置：

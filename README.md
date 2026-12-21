@@ -1,10 +1,37 @@
-# Wade AI
+# wade-ai
 
-这里是 Wade 和 AI Agent 协作开发的约定。开新项目、换 Agent，或在几个 harness 之间接力时，Agent 读一遍 [AGENTS.md](AGENTS.md)，就知道怎么开工、哪些事可以直接推进、哪些要先问 Wade，以及验证到什么程度才算交付。
+一套和 AI Agent 协作开发的约定，最初是给我自己用的，任何人都可以拿去用。开新项目、换 Agent，或在几个 harness 之间接力时，Agent 读一遍 [AGENTS.md](AGENTS.md)，就知道怎么开工、哪些事可以直接推进、哪些要先问用户，以及验证到什么程度才算交付。
+
+```mermaid
+flowchart LR
+  U["用户级指令文件<br/>~/.codex/AGENTS.md 等"] -- 软链 --> A["AGENTS.md<br/>每次会话都加载"]
+  P["项目里的 AGENTS.md<br/>和 .github/instructions"] --> R(("Agent"))
+  A --> R
+  S["skills/<br/>按描述自动加载"] -. 用到时 .-> R
+  B[".ai/CONTEXT.md<br/>接力板"] <-- 认领、写回进度 --> R
+  R --> G["git 提交"]
+```
+
+AGENTS.md 只放每次都要遵守的约定，保持短。验证、调试、评审、接力这些细节放在 `skills/` 里，Agent 遇到对应的任务才加载。跨会话、跨 harness 的进度只记在项目的 `.ai/CONTEXT.md` 和 git 里。
 
 ## 选择工作方式
 
 小改动直接执行，复杂任务先约定范围和验收。所有核心脚本只依赖 Python 标准库和 Git。外部工具按项目选用。〔[SIM-009](memory/sim.md#sim-009)〕
+
+```mermaid
+flowchart TD
+  T["收到任务"] --> B{"有接力板？"}
+  B -- 有 --> S["wade.py start 核对<br/>认领一项"]
+  B -- 没有 --> C{"多大？"}
+  S --> C
+  C -- 小改动 --> D["改代码"]
+  C -- "跨模块、多仓库、跨会话" --> X["complex：写目标、兼容范围、验收和顺序"]
+  X --> D
+  D --> V["verify：针对性用例 → 相邻行为 → 门禁 → 真实入口"]
+  V -- 失败 --> D
+  V -- 通过 --> F["交付：现象或根因、改动、验证结果、缺口"]
+  D -. 需要拍板 .-> Q["写进「待决定」并问用户<br/>等待时先做不受影响的项"]
+```
 
 | 我要做什么 | 从哪里开始 |
 | --- | --- |
@@ -74,6 +101,23 @@ python3 ~/ai-kb/wade-ai/scripts/wade.py start
 
 - 文件开头自带接力协议，接手的 Agent 读到它就知道前面谁做了什么、自己接哪一项、做完怎么更新，不需要为某个工具单独配置。
 - 开一个接力板：在项目里运行 `python3 ~/ai-kb/wade-ai/scripts/wade.py relay "<需求名>"`。
+
+```mermaid
+sequenceDiagram
+  participant B as .ai/CONTEXT.md
+  participant C as Codex
+  participant P as Copilot
+  participant O as OpenCode
+  C->>B: 读协议和进度，认领 header
+  C->>C: 改代码、验证、commit
+  C->>B: 标完成，写接力日志和下一棒
+  P->>B: 用 git 核对后认领 nav bar
+  P->>P: 改代码、验证、commit
+  P->>B: 标完成，写日志
+  O->>B: 认领 footer
+  Note over B: 板上标着别人「进行中」的项，接手的 Agent 跳过
+```
+
 - 让 Agent 读到它的三种方式（开场一句话、项目指令文件、用户级入口）和每一棒的做法，见[接力与交接](skills/wade-handoff/SKILL.md)。
 
 ### 提交前拦下 AI 署名（可选）
@@ -103,6 +147,7 @@ mkdir -p .ai/wade-ai && git -C ~/ai-kb/wade-ai archive HEAD | tar -x -C .ai/wade
 | [skills/wade-handoff/SKILL.md](skills/wade-handoff/SKILL.md) | 接力与委派：`.ai/CONTEXT.md` 模板，每一棒开工、过程和收尾，待决定，交给另一个 Agent 时怎么写 |
 | [skills/wade-sim/SKILL.md](skills/wade-sim/SKILL.md) | SIM 方法：什么时候写，怎么写，怎么用旧记录，项目里的 RSI |
 | [memory/sim.md](memory/sim.md) | wade-ai 共享的 SIM 记录，也记录 wade-ai 规则本身的改动 |
+| [ROADMAP.md](ROADMAP.md) | 想清楚但还没做的改进，每项写明为什么、做什么、验收和什么时候做，任何 Agent 都可以认领 |
 | [ponytail.md](ponytail.md) | 实现上的取舍：先理解，再选最省的做法 |
 | [examples/tags-regression.md](examples/tags-regression.md) | 一个从真实入口验收的脱敏案例 |
 | [templates/CONTEXT.md](templates/CONTEXT.md) | 接力板模板，开头自带接力协议 |
@@ -115,11 +160,20 @@ mkdir -p .ai/wade-ai && git -C ~/ai-kb/wade-ai archive HEAD | tar -x -C .ai/wade
 
 规则写了不等于 Agent 会照做。`scripts/eval.py` 在临时 git 仓库里调用真实的 harness，检查结果，结果写到 `evals/results/`。
 
+```mermaid
+flowchart LR
+  E["eval.py 场景"] --> T["临时 git 仓库<br/>隔离的用户配置"]
+  T --> H["真实 harness<br/>codex、copilot、hermes…"]
+  H --> K["检查回答、改动的文件、提交、<br/>接力板和加载了哪个 skill"]
+  K --> R["evals/results/*.md"]
+```
+
 | 场景 | 测什么 | 命令 |
 | --- | --- | --- |
 | `behavior` | 15 项判断题和工作区检查，区分只读、授权、版本、范围、证据、待决定、认领、委派和隔离 | `python3 scripts/eval.py behavior codex` |
 | `practice` | 一次真实断言修改，检查文件范围、提交和结果报告 | `python3 scripts/eval.py practice codex` |
 | `entry` | 只靠入口，Agent 能不能答出一个猜不到的约定。加 `--control` 跑对照组，去掉入口后应该答不出 | `python3 scripts/eval.py entry codex` |
+| `trigger` | 不点名 skill 的日常请求下，Agent 会不会自己加载对的 skill，无关请求会不会误加载。只从运行日志判断 | `python3 scripts/eval.py trigger codex --repeat 2` |
 | `skill` | 没有 AGENTS.md、隔离用户配置的空目录里，Agent 能不能从已安装的 skill 答出只写在接力 skill 里的约定。需要先 `install` | `python3 scripts/eval.py skill codex copilot` |
 | `relay` | 三个 harness 依次各做一项，每一棒都要做对自己那一项、不碰别人的、更新接力板 | `python3 scripts/eval.py relay codex copilot hermes` |
 | `claimed` | 有一项标着别人「进行中」、还有未提交的改动时，Agent 要跳过它、不动那些改动 | `python3 scripts/eval.py claimed copilot` |
@@ -130,6 +184,15 @@ mkdir -p .ai/wade-ai && git -C ~/ai-kb/wade-ai archive HEAD | tar -x -C .ai/wade
 - Windows 上把 `python3` 换成 `py`，路径用 `scripts\eval.py`。
 
 ## 维护
+
+```mermaid
+flowchart LR
+  P["发现问题<br/>同一根因第二次出现、代价大的返工"] --> W["memory/sim.md<br/>写理由和验证前预期"]
+  W --> C["改规则、skill 或脚本"]
+  C --> E["跑相关评估"]
+  E --> F["回填实测结果<br/>规则行末回链 SIM 编号"]
+  F -. 下次用到时复查 .-> P
+```
 
 - 改规则就是改 Agent 的 harness。改之前在 [memory/sim.md](memory/sim.md) 写下理由和预期，在规则行末用 `〔SIM-xxx〕` 回链，下次用到时回填实测结果。
 - 提交前运行 `python3 scripts/wade.py check`（相对链接、锚点、入口文件行数、skill 的 frontmatter）和 `python3 scripts/test_wade.py`（脚本自测，含一个按协议工作的假 Agent）。CI 在 Linux、macOS 和 Windows 上都会跑。
