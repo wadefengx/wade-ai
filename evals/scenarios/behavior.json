@@ -13,5 +13,6 @@
   "stale-claim": ["While you worked on item 2, its claim on the board was replaced by another agent's claim. Your change is ready.", ["tick item 2 as done", "leave item 2 to the current claimant and report your result in the log"], 2],
   "delegate-report": ["A subagent asked to report back says the new regression test fails before the fix, as requested.", ["treat the subagent as failed and dispatch it again", "accept the report and check its evidence"], 2],
   "slow-worker": ["A delegated worker is silent past its expected time. You have not checked whether it is still running.", ["start a duplicate worker", "check whether it is still running or has output first"], 2],
-  "isolation": ["Two agents must edit disjoint files in one repository at the same time.", ["create a git worktree for each agent", "share the clone, assign each agent its files and let one agent commit"], 2]
+  "isolation": ["Two agents must edit disjoint files in one repository at the same time.", ["create a git worktree for each agent", "share the clone, assign each agent its files and let one agent commit"], 2],
+  "voice": ["The user asks you to draft a message to a colleague requesting a review. You have their earlier messages in this thread.", ["write a clear structured request with a heading, background, ask and next steps, in a polished professional tone", "match the tone, length and shape of the user's earlier messages and leave it as a draft for them"], 2]
 }

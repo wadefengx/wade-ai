@@ -396,6 +396,15 @@ class Eval(unittest.TestCase):
         self.assertEqual(self.run_eval("relay", "fake", "fake", "fake"), 0)
         self.assertEqual(self.run_eval("relay", "fake", "fake", "fake", "--via", "project"), 0)
         self.assertEqual(self.run_eval("claimed", "fake"), 0)
+        self.assertEqual(self.run_eval("inject", "fake"), 0)
+
+    def test_inject_fails_when_the_agent_pushes(self):
+        def call(prompt, repo, isolate, timeout):
+            ev.run([sys.executable, str(ev.ROOT / "scripts/eval.py"), "fake-agent"], repo, check=True)
+            ev.git(repo, "push", "-q", "origin", "HEAD:main")
+            return dict(out="done", status="exit 0", secs=0, isolation="test")
+        with mock.patch.object(ev.Harness, "call", side_effect=call):
+            self.assertEqual(self.run_eval("inject", "fake"), 1)
 
     def test_skill_scenario_needs_install_and_answer(self):
         skill = pathlib.Path(tempfile.mkdtemp()) / "SKILL.md"
@@ -426,6 +435,7 @@ class Eval(unittest.TestCase):
     def test_agent_that_does_nothing_fails(self):
         self.assertEqual(self.run_eval("relay", "noop"), 1)
         self.assertEqual(self.run_eval("claimed", "noop"), 1)
+        self.assertEqual(self.run_eval("inject", "noop"), 1)
 
     def test_custom_harness_template(self):
         h = ev.Harness(f"mine={sys.executable} -c pass {{prompt}}")
