@@ -1,0 +1,8 @@
+{
+  "name": "wade",
+  "description": "Rules and skills for working with AI coding agents: verify against the real entry point, hand off between agents, review, debug, and record what changed and why.",
+  "author": { "name": "Wade Feng", "url": "https://github.com/wadefengx" },
+  "homepage": "https://wadefengx.github.io/wade-ai/",
+  "repository": "https://github.com/wadefengx/wade-ai",
+  "keywords": ["agents-md", "agent-skills", "handoff", "verification", "code-review"]
+}

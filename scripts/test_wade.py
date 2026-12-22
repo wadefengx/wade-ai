@@ -44,20 +44,30 @@ class Install(unittest.TestCase):
         with mock.patch.dict(os.environ, env), mock.patch.object(pathlib.Path, "home", return_value=self.home):
             for var in ("CODEX_HOME", "COPILOT_HOME", "DSH_HOME", "XDG_CONFIG_HOME"):
                 os.environ.pop(var, None)
+            agents = self.home / ".agents" / "skills"
+            agents.mkdir(parents=True)
+            try:
+                (agents / "wade-verify").symlink_to(wade.ROOT / "skills" / "wade-verify", target_is_directory=True)
+            except OSError:  # Windows without symlink rights gets a marked copy
+                (agents / "wade-verify").mkdir()
+                (agents / "wade-verify" / wade.SKILL_MARK).touch()
+            (agents / "theirs").mkdir()
             out = quiet(wade.install, [])
             self.assertIn("skip", out)
+            self.assertFalse(os.path.lexists(agents / "wade-verify"))
+            self.assertTrue((agents / "theirs").is_dir())
             self.assertTrue((self.home / ".codex" / "AGENTS.md").exists())
             self.assertFalse((self.home / ".copilot").exists())
             imp = (self.home / ".claude" / "CLAUDE.md").read_text(encoding="utf-8").strip()
             self.assertTrue(imp.startswith("@"))
             self.assertIn("ok", quiet(wade.install, []).splitlines()[0])
             for tool in (".agents", ".claude"):
-                self.assertTrue((self.home / tool / "skills" / "wade-handoff" / "SKILL.md").is_file())
+                self.assertTrue((self.home / tool / "skills" / "handoff" / "SKILL.md").is_file())
             self.assertFalse((self.home / ".hermes").exists())
 
     def test_skill_copy_fallback_and_foreign_folder(self):
-        src = wade.ROOT / "skills" / "wade-verify"
-        t = self.home / "skills" / "wade-verify"
+        src = wade.ROOT / "skills" / "verify"
+        t = self.home / "skills" / "verify"
         with mock.patch.object(pathlib.Path, "symlink_to", side_effect=OSError("no privilege")):
             self.assertIn("copy", quiet(wade.place_skill, t, src))
             (t / "SKILL.md").write_text("stale", encoding="utf-8")
@@ -311,6 +321,46 @@ class Handoff(unittest.TestCase):
         self.cli("start", "--expect", self.sha, code=1)
 
 
+class Retro(unittest.TestCase):
+    def test_corrections_from_each_harness_redacted(self):
+        home = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, home, True)
+        def log(rel, *events):
+            path = home / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("".join(json.dumps(e, ensure_ascii=False) + "\n" for e in events), encoding="utf-8")
+            return path
+        log(".copilot/session-state/a/events.jsonl",
+            {"type": "session.start", "data": {"context": {"cwd": "/x/console"}}},
+            {"type": "user.message", "data": {"content": "PR 描述又太 AI 了，发给 a@b.com"}},
+            {"type": "user.message", "data": {"content": "", "transformedContent": "<memories>不对</memories>"}},
+            {"type": "user.message", "data": {"content": "看下 CI"}},
+            {"type": "user.message", "data": {"content": f"不对，{'字' * 270} Q7f9Lk2mZx8RtV4wNb6YhJ3pS5aB1cD2eF3gH4"}},
+            {"type": "user.message", "data": {"content": "还是不对 AKIAIOSFODNN7EXAMPLE wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"}})
+        log(".codex/sessions/2026/12/21/r.jsonl",
+            {"type": "session_meta", "payload": {"cwd": "/x/docs"}},
+            {"type": "response_item", "payload": {"role": "user", "content": [
+                {"type": "input_text", "text": "# AGENTS.md instructions\n不对"},
+                {"type": "input_text", "text": f"不对，token 是 ghp_{'a' * 30}，在 {home}/k"}]}})
+        log(".claude/projects/p/s.jsonl", {"type": "user", "cwd": "/x/site", "message": {"content": "I said keep it short"}})
+        old = log(".copilot/session-state/b/events.jsonl", {"type": "user.message", "data": {"content": "错了"}})
+        os.utime(old, (0, 0))
+        env = {"COPILOT_HOME": str(home / ".copilot"), "CODEX_HOME": str(home / ".codex")}
+        with mock.patch.dict(os.environ, env), mock.patch.object(pathlib.Path, "home", return_value=home):
+            out = quiet(wade.retro, [])
+            every = quiet(wade.retro, ["--all"])
+        lines = [l for l in out.splitlines() if l[:4].isdigit()]
+        self.assertEqual(len(lines), 5, out)
+        self.assertNotIn("Q7f9Lk2m", out)
+        self.assertIn("还是不对 <token> <secret>", out)
+        self.assertIn("copilot console: PR 描述又太 AI 了，发给 <email>", out)
+        self.assertIn("codex   docs: 不对，token 是 <token>，在 ~/k", out)
+        self.assertIn("claude  site: I said keep it short", out)
+        self.assertNotIn("错了", out)
+        self.assertNotIn("<memories>", every)
+        self.assertIn("看下 CI", every)
+
+
 class Eval(unittest.TestCase):
     def run_eval(self, *argv):
         with contextlib.redirect_stdout(io.StringIO()) as out:
@@ -357,6 +407,22 @@ class Eval(unittest.TestCase):
             self.assertEqual(self.run_eval("skill", "fake"), 0)
         self.assertEqual(self.run_eval("skill", "noop"), 1)
 
+    def test_trigger_scenario_reads_loads_from_the_log_only(self):
+        cases = json.loads(ev.read(ev.ROOT / "evals/scenarios/trigger.json"))
+        want = {q: s for s, q in cases.values()}
+
+        def call(prompt, cwd, isolate, timeout, skills=None):
+            s = want[prompt]
+            # Codex logs the shell read; the skill body it prints links other skills, which must not count.
+            out = (f"/bin/zsh -lc 'cat {skills}/{s}/SKILL.md'\n" if s else "") + "see [x](skills/sim/SKILL.md)"
+            if s and wrong and s == "verify":
+                out = 'Skill "wade-debug" loaded successfully'
+            return dict(out=out, err="", status="exit 0", secs=0, isolation="test")
+
+        for wrong in (False, True):
+            with mock.patch.object(ev.Harness, "call", side_effect=call):
+                self.assertEqual(self.run_eval("trigger", "fake", "--jobs", "2"), int(wrong))
+
     def test_agent_that_does_nothing_fails(self):
         self.assertEqual(self.run_eval("relay", "noop"), 1)
         self.assertEqual(self.run_eval("claimed", "noop"), 1)
@@ -380,6 +446,23 @@ class Eval(unittest.TestCase):
         self.assertNotIn(tmp, text)
         self.assertNotIn(home, text)
         self.assertIn("<tmp>", text)
+
+    def test_doctor_flags_tools_upgraded_since_latest_result(self):
+        with tempfile.TemporaryDirectory() as d:
+            res = pathlib.Path(d)
+            (res / "2026-01-01-trigger-user-codex.md").write_text("# eval · trigger\n\n- 版本：codex:m codex-cli 1.0\n", encoding="utf-8")
+            (res / "2026-02-01-trigger-user-codex.md").write_text("# eval · trigger\n\n- 时间：2026-02-01 09:00\n- 版本：codex:m codex-cli 1.5\n", encoding="utf-8")
+            (res / "2026-02-01-trigger-user-codex-2.md").write_text("# eval · trigger\n\n- 时间：2026-02-01 10:00\n- 版本：codex:m codex-cli 2.0\n", encoding="utf-8")
+            (res / "2026-01-01-relay-user-x.md").write_text("# eval · relay · a → b · via say\n\n- 版本：codex:m codex-cli 1.0；copilot Copilot 1\n", encoding="utf-8")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = ev.doctor(res, {"codex": "codex-cli 2.0", "claude": "Claude 1"})
+            lines = out.getvalue().splitlines()
+            self.assertEqual(code, 1)
+            self.assertIn("ok     codex    trigger   2026-02-01-trigger-user-codex-2.md", lines)
+            self.assertTrue(any(l.startswith("rerun  codex    relay") for l in lines))
+            self.assertIn("none   claude   no saved result", lines)
+            self.assertFalse(any("copilot" in l for l in lines))
 
 
 if __name__ == "__main__":

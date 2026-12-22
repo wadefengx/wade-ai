@@ -17,7 +17,7 @@
 
 ## Skills
 
-`wade.py install` 把 `skills/wade-*` 链到下面的目录。2026-12-21 在 macOS 上用 `eval.py skill` 实测：空目录、没有 AGENTS.md、隔离用户配置，问一个只写在接力 skill 里的约定。
+`wade.py install` 把 `skills/` 下的每个 skill 链到下面的目录。2026-12-21 在 macOS 上用 `eval.py skill` 实测：空目录、没有 AGENTS.md、隔离用户配置，问一个只写在接力 skill 里的约定。
 
 | harness | 读个人 skills 的目录 | 本机实测 |
 | --- | --- | --- |
@@ -25,6 +25,10 @@
 | Copilot CLI | `~/.copilot/skills`，以及没设 `COPILOT_HOME` 时的 `~/.agents/skills`；`copilot skill list` 可查 | 通过 |
 | Claude Code | `~/.claude/skills` | 未测：本机未登录 |
 | Hermes | `~/.hermes/skills` | 未测 |
+
+也可以只装插件，skills 以 `wade:<名字>` 出现，不带 AGENTS.md。清单在 `.claude-plugin/`（Claude Code 和 Copilot CLI 共用）和 `.codex-plugin/`、`.agents/plugins/`（Codex）。2026-12-21 本机实测：`copilot --plugin-dir` 列出 9 个插件 skill；Codex 从本地市场 `codex plugin add wade@wade-ai` 后会话里能看到 `wade:verify` 等 skill（加 retro 前测的，当时 8 个）。Codex 本地市场的条目要写 `{"source": "local", "path": "./"}`，写成 `url` 会报 `missing plugin.json`。
+
+不点名时会不会自己加载 skill，两者差别很大（`eval.py trigger`，2026-12-21）：Copilot 只靠 description 就 32/32。Codex 的系统提示要求「任务能从中获益」才用 skill，不按关键词或表面相关来用，只装 skills 时 32 次只加载 10 次，改 description 也没用；项目 AGENTS.md 里写一句「遇到下表的情况先读对应的 skill」后是 32/32。见 [SIM-011](sim.md#sim-011)。
 
 ## 踩过的坑
 
@@ -45,8 +49,21 @@
 
 ## 新工具怎么接
 
+```mermaid
+flowchart TD
+  N["新工具"] --> I{"有用户级指令文件？"}
+  I -- 有 --> L["wade.py install &lt;路径&gt;<br/>只支持导入语法时手动加一行"]
+  I -- 没有 --> M{"有持久记忆或 SOUL.md？"}
+  M -- 有 --> W["写一条：开发任务先读 wade-ai 的 AGENTS.md"]
+  M -- 没有 --> P["靠项目 AGENTS.md 的指针<br/>或开场一句话"]
+  L --> E["eval.py entry / relay<br/>用自定义命令模板"]
+  W --> E
+  P --> E
+  E --> T["补进上面的表"]
+```
+
 1. 找它的用户级指令文件，运行 `wade.py install <路径>`。只支持导入语法的，手动加一行导入。
-2. 没有用户级指令文件的，看它有没有持久记忆或类似 Hermes 的 `SOUL.md`，写一条「开发任务先读 wade-ai 的 AGENTS.md；项目里有 `.ai/CONTEXT.md` 时先读」。都没有，就靠项目 `AGENTS.md` 里的指针或开场一句话，见[接力与交接](../skills/wade-handoff/SKILL.md#怎么让-agent-读到)。
+2. 没有用户级指令文件的，看它有没有持久记忆或类似 Hermes 的 `SOUL.md`，写一条「开发任务先读 wade-ai 的 AGENTS.md；项目里有 `.ai/CONTEXT.md` 时先读」。都没有，就靠项目 `AGENTS.md` 里的指针或开场一句话，见[接力与交接](../skills/handoff/SKILL.md#怎么让-agent-读到)。
 3. 用自定义命令模板跑一遍评估，`{prompt}` 是提示词的位置：
 
    ```bash

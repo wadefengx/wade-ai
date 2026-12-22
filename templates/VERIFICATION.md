@@ -1,6 +1,6 @@
 # 验收记录
 
-从独立来源取得完整目标提交号，如 PR 的 head。进入对应的干净工作树。多份接力板时传入 `--board PATH`。未提交的修改先按[验证指南](../skills/wade-verify/SKILL.md)记录工作区证据，提交后再复跑。验收文件可放在仓库外或接力板已有的本地目录 `.ai/notes/`。〔[SIM-009](../memory/sim.md#sim-009)〕
+从独立来源取得完整目标提交号，如 PR 的 head。进入对应的干净工作树。多份接力板时传入 `--board PATH`。未提交的修改先按[验证指南](../skills/verify/SKILL.md)记录工作区证据，提交后再复跑。验收文件可放在仓库外或接力板已有的本地目录 `.ai/notes/`。〔[SIM-009](../memory/sim.md#sim-009)〕
 
 ## 手工清单
 

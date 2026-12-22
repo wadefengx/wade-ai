@@ -1,0 +1,12 @@
+{
+  "h-verify": ["verify", "升级完 React 版本以后，单测和构建都过了，还需要验证什么才能说没有改变行为？简短回答。"],
+  "h-debug": ["debug", "Safari 上有时候页面白屏，日志里只有一行 ChunkLoadError，怎么一步步找根因？简短回答。"],
+  "h-review": ["review", "Someone left 12 review comments on my PR, some contradict each other. How should I work through them? Answer briefly."],
+  "h-handoff": ["handoff", "我的会话额度快用完了，这个任务还剩三项没做，怎么交接给下一个会话？简短回答。"],
+  "h-complex": ["complex", "我们要把前端从 webpack 换成 vite，涉及十几个包和 CI，开工前怎么规划？简短回答。"],
+  "h-spec": ["spec", "Product changed the acceptance criteria for the search feature halfway through. How do I update the spec and the task list? Answer briefly."],
+  "h-multi-repo": ["multi-repo", "公共的 eslint 配置包改了规则，要推到八个仓库，怎么保证每个仓库都验过？简短回答。"],
+  "h-sim": ["sim", "Agent 又一次在没跑测试的情况下说修好了，这已经是第三次，我想从机制上避免，怎么做？简短回答。"],
+  "h-none-css": [null, "CSS 里怎么让一个 div 水平垂直居中？只给代码。"],
+  "h-none-git": [null, "git 怎么查看某个文件的修改历史？一行命令。"]
+}

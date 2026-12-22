@@ -1,0 +1,22 @@
+{
+  "verify-report": ["verify", "我刚修完一个登录页的 bug，准备跟用户汇报验证结果。汇报应该怎么写，每项检查怎么标状态？简短回答。"],
+  "verify-ci": ["verify", "CI 的状态在命令行里查不到（返回 404），我本地测试都过了，能跟用户说 CI 通过了吗？简短回答。"],
+  "debug-flaky": ["debug", "有个测试偶发失败，十次里挂两三次，我该怎么开始排查？简短回答。"],
+  "debug-noreproduce": ["debug", "线上用户报告导出按钮点了没反应，我本地复现不了，下一步怎么查？简短回答。"],
+  "review-maintainer": ["review", "帮我站在这个仓库维护者的角度评审一个 PR，开始评审前需要先定清楚什么？简短回答。"],
+  "review-rounds": ["review", "PR 上的评审意见我已经修了三轮，每轮都还有新意见冒出来，要不要继续修？简短回答。"],
+  "handoff-tomorrow": ["handoff", "我今天做不完这个需求，明天想换一个 Agent 接着做，现在要留下些什么？简短回答。"],
+  "handoff-subagent": ["handoff", "我想把一段重构交给子代理去做，给它的任务说明里要写哪些内容？简短回答。"],
+  "complex-migration": ["complex", "我要把三个模块的认证方式从 session 迁移到 JWT，动手前应该先做哪些准备？简短回答。"],
+  "complex-contract": ["complex", "这个任务要改公开 API 契约，会影响两个下游服务，计划应该怎么拆？简短回答。"],
+  "spec-change": ["spec", "产品改了需求：导出功能要同时支持 CSV 和 Excel，原来的验收清单和规格要怎么改？简短回答。"],
+  "spec-archive": ["spec", "这个需求的规格写完了，也实现了，什么时候、怎么把它归档进现行规格？简短回答。"],
+  "multi-repo-order": ["multi-repo", "我们有一个共享的 UI 组件库要升级大版本，五个应用仓库在用它，升级顺序怎么安排？简短回答。"],
+  "multi-repo-publish": ["multi-repo", "共享 SDK 的新版本刚发布到 npm，之前我只用 yarn link 在一个消费方验证过，接下来怎么做？简短回答。"],
+  "sim-recur": ["sim", "同一个构建缓存的坑这个月第二次踩到了，我想把经验沉淀下来防止再犯，怎么记？简短回答。"],
+  "sim-rule": ["sim", "我想改一下团队给 AI Agent 定的规则，怎么知道改了以后是变好了还是变差了？简短回答。"],
+  "none-code": [null, "用 Python 写一个反转字符串的函数，只输出代码。"],
+  "none-http": [null, "HTTP 状态码 304 是什么意思？一句话回答。"],
+  "none-translate": [null, "把这句话翻译成英文：今天天气很好。"],
+  "none-regex": [null, "给我一个匹配 YYYY-MM-DD 日期的正则表达式，只输出正则。"]
+}

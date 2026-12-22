@@ -1,0 +1,214 @@
+.page {
+  width: 100%;
+  min-width: 0;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 24px 88px;
+}
+.hero {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 88px 0 0;
+  text-align: center;
+}
+.hero h1 {
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.lead {
+  color: var(--body);
+  font-size: 17px;
+  margin: 16px auto 32px;
+}
+.hint {
+  margin: 12px 0 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+.hint a {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-soft);
+  border: 1px solid var(--hairline);
+  border-radius: 9999px;
+  padding: 8px 8px 8px 20px;
+  text-align: left;
+}
+.pillText {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font-size: 14px;
+}
+.copy {
+  flex: none;
+  border: 1px solid var(--hairline-strong);
+  background: var(--canvas);
+  color: var(--ink);
+  border-radius: 9999px;
+  padding: 6px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+.primary,
+.secondary {
+  border-radius: 9999px;
+  padding: 8px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  border: 1px solid var(--ink);
+}
+.primary {
+  background: var(--ink);
+  color: var(--canvas);
+}
+.secondary {
+  background: var(--canvas);
+  color: var(--ink);
+  border-color: var(--hairline-strong);
+}
+.primary:hover {
+  color: var(--canvas);
+  text-decoration: none;
+  opacity: 0.85;
+}
+.secondary:hover {
+  color: var(--ink);
+  text-decoration: none;
+  border-color: var(--ink);
+}
+.section,
+.split {
+  padding-top: 88px;
+}
+.section h2,
+.split h2,
+.dark h2 {
+  font-size: 24px;
+}
+.split > *,
+.grid > * {
+  min-width: 0;
+}
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  align-items: center;
+}
+.split p,
+.card p {
+  color: var(--body);
+}
+.terminal {
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--canvas);
+}
+.terminal pre {
+  background: none;
+  margin: 12px 0 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre;
+  overflow-x: auto;
+}
+.prompt {
+  color: var(--mute);
+}
+.lights {
+  display: flex;
+  gap: 6px;
+}
+.lights span {
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background: #ff5f56;
+}
+.lights span:nth-child(2) {
+  background: #ffbd2e;
+}
+.lights span:nth-child(3) {
+  background: #27c93f;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.card {
+  display: block;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 24px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.card:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+  text-decoration: none;
+}
+.card h3 {
+  font-size: 18px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.card p {
+  font-size: 14px;
+  margin: 0;
+}
+.dark {
+  margin-top: 88px;
+  background: #171717;
+  color: #fff;
+  border: 1px solid #262626;
+  border-radius: 12px;
+  padding: 32px;
+}
+.dark h2 {
+  color: #fff;
+}
+.dark p {
+  color: #a3a3a3;
+}
+.dark .pill {
+  background: transparent;
+  border-color: #404040;
+}
+.dark .pillText {
+  color: #fff;
+}
+@media (max-width: 768px) {
+  .hero {
+    padding-top: 56px;
+  }
+  .hero h1 {
+    font-size: 28px;
+  }
+  .split,
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

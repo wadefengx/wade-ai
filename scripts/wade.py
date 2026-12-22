@@ -7,8 +7,9 @@
   wade.py hook                install a commit-msg hook that rejects AI attribution in this repo
   wade.py verify PLAN RESULTS --expect SHA  check evidence against a clean checkout
   wade.py check               check docs: relative links, anchors, entry file length
+  wade.py retro [--days N] [--all]  print redacted user corrections from local agent sessions
 """
-import argparse, json, os, pathlib, re, shutil, subprocess, sys
+import argparse, json, os, pathlib, re, shutil, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "AGENTS.md"
@@ -115,11 +116,18 @@ def install(paths):
             say("skip", f"{tool_home / rel} (tool not installed)")
     # ~/.agents/skills is read by Codex and Copilot CLI; Claude Code and Hermes use their own folders.
     homes = [home / ".agents" / "skills"] + [home / t / "skills" for t in (".claude", ".hermes") if (home / t).is_dir()]
+    srcs = sorted(p.parent for p in (ROOT / "skills").glob("*/SKILL.md"))
     for skills in homes:
-        for src in sorted(p.parent for p in (ROOT / "skills").glob("*/SKILL.md")):
+        for old in sorted(skills.iterdir()) if skills.is_dir() else []:
+            # Skills were once named wade-*; drop our links and copies that no longer match a skill.
+            ours = old.resolve().parent == (ROOT / "skills").resolve() if old.is_symlink() else (old / SKILL_MARK).exists()
+            if ours and old.name not in {s.name for s in srcs}:
+                old.unlink() if old.is_symlink() else shutil.rmtree(old)
+                say("drop", f"{old} (renamed)")
+        for src in srcs:
             place_skill(skills / src.name, src)
     if (home / ".hermes").is_dir():
-        say("note", "Hermes has no user-level instruction file; it reads the project AGENTS.md (see skills/wade-handoff)")
+        say("note", "Hermes has no user-level instruction file; it reads the project AGENTS.md (see skills/handoff)")
     return 0
 
 
@@ -354,7 +362,8 @@ def hook():
     return 0
 
 
-LIMITS = {"AGENTS.md": 80, "skills/wade-complex/SKILL.md": 120}
+HTML_TAGS = {"br", "details", "summary", "sub", "sup", "kbd", "img", "a", "p", "b", "i"}
+LIMITS = {"AGENTS.md": 80, "skills/complex/SKILL.md": 120}
 
 
 def slug(heading):
@@ -370,14 +379,19 @@ def check():
     errors = []
     for md in sorted(ROOT.rglob("*.md")):
         rel = md.relative_to(ROOT).as_posix()
-        if ".git" in md.parts or rel.startswith("evals/results/"):  # results hold raw agent output
+        if {".git", "node_modules"} & set(md.parts) or rel.startswith(("evals/results/", "site/")):  # raw agent output, site deps
             continue
         text = md.read_text(encoding="utf-8")
         if md.name == "SKILL.md" and not re.match(rf"---\nname: {md.parent.name}\ndescription: \S.*\n---\n", text):
             errors.append(f"{rel}: frontmatter needs name: {md.parent.name} and a description")
+        elif md.name == "SKILL.md" and re.search(r"^description: .*(: | #)", text, re.M):
+            errors.append(f"{rel}: description has ': ' or ' #', which breaks YAML; quote it or rephrase")
         if rel in LIMITS and text.count("\n") > LIMITS[rel]:
             errors.append(f"{rel}: {text.count(chr(10))} lines > {LIMITS[rel]}")
-        for target in re.findall(r"\]\(([^)\s]+)\)", re.sub(r"```.*?```|`[^`]*`", "", text, flags=re.S)):
+        prose = re.sub(r"```.*?```|`[^`]*`", "", text, flags=re.S)
+        for tag in set() if rel.startswith(".ai/") else set(re.findall(r"<([a-z][\w-]*)>", prose)) - HTML_TAGS:
+            errors.append(f"{rel}: <{tag}> outside code is swallowed as HTML; wrap it in backticks")
+        for target in re.findall(r"\]\(([^)\s]+)\)", prose):
             if re.match(r"[a-z]+:", target):
                 continue
             file, _, anchor = target.partition("#")
@@ -388,6 +402,62 @@ def check():
                 errors.append(f"{rel}: missing anchor {target}")
     print("\n".join(errors) or "docs ok")
     return 1 if errors else 0
+
+# ponytail: keyword cues, not a classifier; the retro skill has the agent judge each hit. Add cues when one is missed.
+CUES = re.compile(r"不对|错了|不是我要|(我|之前|刚才|已经)说过|怎么又|为什么又|又(忘|错|没|犯|漏)|还是(不|没)|别再|不要再|"
+                  r"没必要|太 ?AI|重来|撤回|\bwrong\b|\bagain\b|\bI (said|told)\b|\bnot what I\b", re.I)
+SECRETS = [(re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "<email>"),
+           (re.compile(r"\b(gh[pousr]_|github_pat_|sk-|xox[bp]-)[\w-]{8,}|\b(AKIA|ASIA)[0-9A-Z]{16}\b"), "<token>"),
+           # ponytail: base64 runs with '/' (AWS secret keys) are 40 chars; a long slash-only path may be over-redacted.
+           (re.compile(r"(?<![\w/+])[A-Za-z0-9+/]{40,}=*"), "<secret>"),
+           (re.compile(r"\b[A-Za-z0-9+_-]{32,}\b"), "<secret>")]
+
+
+def session_texts(path):
+    """(cwd, [user text]) from a Copilot, Codex or Claude Code session log; injected context is skipped."""
+    cwd, texts = "", []
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        try:
+            e = json.loads(line)
+        except ValueError:
+            continue
+        data, pay = e.get("data") or {}, e.get("payload") or {}
+        cwd = cwd or (data.get("context") or {}).get("cwd") or (e.get("type") == "session_meta" and pay.get("cwd")) or e.get("cwd") or ""
+        if e.get("type") == "user.message":
+            texts.append(data.get("content") or "")
+        elif e.get("type") == "response_item" and pay.get("role") == "user":
+            texts += [c.get("text", "") for c in pay.get("content") or [] if c.get("type") == "input_text"]
+        elif e.get("type") == "user" and isinstance((e.get("message") or {}).get("content"), str):
+            texts.append(e["message"]["content"])
+    return cwd, [t for t in texts if t.strip() and not t.lstrip().startswith(("<", "# AGENTS.md"))]
+
+
+def retro(args):
+    ap = argparse.ArgumentParser(prog="wade.py retro")
+    ap.add_argument("--days", type=int, default=14)
+    ap.add_argument("--all", action="store_true", help="every user message, not only likely corrections")
+    opt = ap.parse_args(args)
+    home, env = pathlib.Path.home(), os.environ.get
+    logs = [("copilot", pathlib.Path(env("COPILOT_HOME") or home / ".copilot"), "session-state/*/events.jsonl"),
+            ("codex", pathlib.Path(env("CODEX_HOME") or home / ".codex"), "sessions/**/*.jsonl"),
+            ("claude", home / ".claude", "projects/*/*.jsonl")]
+    since, hits = time.time() - opt.days * 86400, []
+    for tool, base, pattern in logs:
+        for path in base.glob(pattern):
+            if path.stat().st_mtime < since:
+                continue
+            cwd, texts = session_texts(path)
+            day = time.strftime("%Y-%m-%d", time.localtime(path.stat().st_mtime))
+            for text in texts:
+                if opt.all or CUES.search(text):
+                    text = " ".join(text.split()).replace(str(home), "~")
+                    for pat, repl in SECRETS:  # redact before cutting, or a secret split at the cut slips through
+                        text = pat.sub(repl, text)
+                    text = text[:300]
+                    hits.append(f"{day} {tool:<7} {pathlib.Path(cwd).name or '-'}: {text}")
+    print("\n".join(sorted(hits)) or f"no matching messages in the last {opt.days} days")
+    print(f"\n{len(hits)} messages · local only; review and redact before sharing")
+    return 0
 
 
 def main(argv):
@@ -406,6 +476,8 @@ def main(argv):
             return 1
     if cmd == "check":
         return check()
+    if cmd == "retro":
+        return retro(args)
     print(__doc__)
     return 2
 

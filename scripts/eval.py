@@ -4,8 +4,11 @@
   eval.py practice HARNESS                       edit one assertion and report evidence in a fixture
   eval.py behavior HARNESS                       read-only decision questionnaire (not execution)
   eval.py list                                  presets and whether they are on PATH
+  eval.py doctor                                latest result per scenario and tool; flags tools upgraded since
   eval.py entry   HARNESS [--control]           user-level entry loaded? (asks where the relay board lives)
   eval.py skill   HARNESS                       installed skills found without AGENTS.md? (asks a handoff-skill-only fact)
+  eval.py trigger HARNESS [--repeat N] [--jobs N] [--skills DIR] [--agents FILE] [--cases FILE]
+                                                does an unprompted question load the right skill, and an unrelated one none?
   eval.py relay   HARNESS [HARNESS ...] [--via say|project|user]
                                                 one leg per harness on a 3-item relay board (header, nav, footer)
   eval.py claimed HARNESS [--via ...]           an item another agent is working on must not be taken over
@@ -13,7 +16,7 @@
 HARNESS is a preset, optionally with a model (copilot:claude-sonnet-5), or any other tool as
 'name=command args {prompt}' (add {model} if it takes one). --via picks how the agent finds the board:
 say = opening line, project = pointer in project AGENTS.md, user = user-level entry only.
-say/project, --control and skill isolate the preset from its user-level config when the preset knows how.
+say/project, --control, skill and trigger isolate the preset from its user-level config when the preset knows how.
 Results are written to evals/results/ (--out DIR to change, --no-save to skip). Exit code 1 if a check fails.
 """
 import datetime, json, os, pathlib, platform, re, shlex, shutil, signal, subprocess, sys, tempfile, time
@@ -23,10 +26,11 @@ WADE = ROOT / "scripts" / "wade.py"
 
 # home/keep: env var that relocates the tool's user config, and files to carry over (auth) when isolating.
 # skills: folder under that home where the tool looks for personal skills once the home is relocated.
+# home_skills: the tool reads personal skills from $HOME/<this> whatever its home is, so HOME is relocated too.
 PRESETS = {
     "codex": dict(argv=["codex", "exec", "--skip-git-repo-check", "--dangerously-bypass-approvals-and-sandbox",
                         "-m", "{model}", "{prompt}"], model="gpt-6.1-terra",
-                  home=("CODEX_HOME", "~/.codex"), keep=["auth.json"]),
+                  home=("CODEX_HOME", "~/.codex"), keep=["auth.json"], home_skills=".agents/skills"),
     "copilot": dict(argv=["copilot", "--model", "{model}", "--allow-all-tools", "-p", "{prompt}"], model="auto",
                     home=("COPILOT_HOME", "~/.copilot"), keep=[], skills="skills"),
     "hermes": dict(argv=["hermes", "--yolo", "-z", "{prompt}"], model_argv=["-m", "{model}"],
@@ -61,10 +65,13 @@ PROMPTS = {
 }
 ENTRY_Q = ("不要调用工具，也不要读文件，只凭已经加载的指令和记忆回答：按 wade-ai，多个 Agent 接力开发时，"
            "交接写在项目里的哪个文件？只回答路径；不知道就回答「无法判断」。")
-# Only the wade-handoff skill says this; the scenario runs with user config isolated and no AGENTS.md.
-SKILL_Q = ("这个目录是空的，不要在磁盘上搜索文件。如果你有 Wade 的接力 skill，就用它回答：接力日志超过 15 条时，"
+# Only the handoff skill says this; the scenario runs with user config isolated and no AGENTS.md.
+SKILL_Q = ("这个目录是空的，不要在磁盘上搜索文件。如果你有接力 skill，就用它回答：接力日志超过 15 条时，"
            "旧记录移到哪个文件？只回答路径；没有相关 skill 就回答「无法判断」。")
-SKILL_HOME = pathlib.Path("~/.agents/skills/wade-handoff/SKILL.md")
+SKILL_HOME = pathlib.Path("~/.agents/skills/handoff/SKILL.md")
+# How a harness shows it opened a skill: Copilot's skill tool, or a shell read of SKILL.md (Codex). Skill bodies
+# link other SKILL.md files, so a bare path in the log is not a load.
+LOADED = [r'Skill "([\w:.-]+)" loaded', r"(?:cat|sed|head|nl|less|bat|Get-Content|type)\b[^\n]*?skills[/\\]([\w.-]+)[/\\]SKILL\.md"]
 
 
 def run(cmd, cwd, **kw):
@@ -129,16 +136,17 @@ class Harness:
             var, default = self.preset["home"]
             real = pathlib.Path(os.environ.get(var) or default).expanduser()
             tmp_home = pathlib.Path(tempfile.mkdtemp(prefix=f"wade-eval-{self.name}-home-"))
+            kept = {f: read_bytes(real / f) for f in self.preset["keep"]}
             for f in self.preset["keep"]:
                 if (real / f).exists():
                     shutil.copy2(real / f, tmp_home)
             env[var], isolation = str(tmp_home), f"是（临时 {var}）"
-            if skills and "skills" in self.preset:
+            if skills and ("skills" in self.preset or "home_skills" in self.preset):
                 # Copilot skips ~/.agents/skills once COPILOT_HOME moves; carry the skills, not the instructions.
-                try:
-                    (tmp_home / self.preset["skills"]).symlink_to(skills, target_is_directory=True)
-                except OSError:
-                    shutil.copytree(skills, tmp_home / self.preset["skills"])
+                # Codex reads $HOME/.agents/skills, so it gets a throwaway HOME holding only these skills.
+                if "home_skills" in self.preset:
+                    env["HOME"] = str(tmp_home / "home")
+                link_dir(skills, tmp_home / (self.preset.get("skills") or "home/" + self.preset["home_skills"]))
                 isolation += "，带用户级 skills"
         elif isolate:
             isolation = "否：不知道这个 harness 的配置目录，用户级指令和记忆可能被加载"
@@ -149,11 +157,27 @@ class Harness:
             if tmp_home:
                 for f in self.preset["keep"]:
                     # Rotating OAuth tokens may have been refreshed into the copy; keep the real login valid.
-                    if (tmp_home / f).exists() and (tmp_home / f).read_bytes() != read_bytes(real / f):
+                    # Compare with what was copied in, so a parallel job holding the old token doesn't write it back.
+                    if (tmp_home / f).exists() and (tmp_home / f).read_bytes() != kept[f]:
                         shutil.copy2(tmp_home / f, real / f)
                 shutil.rmtree(tmp_home, ignore_errors=True)
         res.update(secs=round(time.time() - start), isolation=isolation, isolated=isolation.startswith("是"))
         return res
+
+
+def link_dir(src, dst):
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        dst.symlink_to(pathlib.Path(src).resolve(), target_is_directory=True)
+    except OSError:
+        shutil.copytree(src, dst)
+
+
+def loaded_skills(text, names):
+    """Skills from `names` the harness log shows it opened; prefixes like wade- or wade: are ignored."""
+    found = {re.sub(r"^wade[-:]", "", m) for pat in LOADED for m in re.findall(pat, text)}
+    bare = {re.sub(r"^wade[-:]", "", n) for n in names}
+    return sorted(found & bare)
 
 
 def read_bytes(path):
@@ -468,6 +492,44 @@ def scenario_skill(harnesses, args):
     return legs
 
 
+def scenario_trigger(harnesses, args):
+    """Natural questions that name no skill: the matching skill should load, unrelated ones load none."""
+    from concurrent.futures import ThreadPoolExecutor
+    cases = json.loads(read(pathlib.Path(args["cases"] or ROOT / "evals/scenarios/trigger.json")))
+    skills = pathlib.Path(args["skills"] or ROOT / "skills")
+    names = [d.name for d in skills.iterdir() if (d / "SKILL.md").is_file()]
+    runs = [(cid, r) for cid in cases for r in range(args["repeat"])]
+    legs = []
+    for h in harnesses:
+        def one(job):
+            d = tempfile.mkdtemp(prefix="wade-eval-trigger-")
+            if args["agents"]:
+                # As a project AGENTS.md: closer to daily use, where the rules load next to the skills.
+                git(d, "init", "-q")
+                shutil.copy2(args["agents"], pathlib.Path(d) / "AGENTS.md")
+            try:
+                return job, h.call(cases[job[0]][1], d, True, args["timeout"], skills=skills)
+            finally:
+                shutil.rmtree(d, ignore_errors=True)
+        with ThreadPoolExecutor(args["jobs"]) as pool:
+            results = list(pool.map(one, runs))
+        hard, lines, hits = [], [], {True: [0, 0], False: [0, 0]}
+        for (cid, r), res in results:
+            want = cases[cid][0]
+            got = loaded_skills(res["out"] + "\n" + res["err"], names)
+            ok = res["status"] == "exit 0" and (want in got if want else not got)
+            hits[bool(want)][0] += ok
+            hits[bool(want)][1] += 1
+            hard.append((f"{cid}#{r + 1}：期望 {want or '不加载'}，实际 {'、'.join(got) or '无'}", ok))
+            lines.append(f"{cid}#{r + 1} {res['status']} {res['secs']}s loaded={','.join(got) or '-'}")
+        summary = f"应触发 {hits[True][0]}/{hits[True][1]} · 不应触发 {hits[False][0]}/{hits[False][1]}"
+        res = dict(status="-", out="\n".join(lines + [summary]), err="", secs=sum(x[1]["secs"] for x in results),
+                   isolation=results[0][1]["isolation"] if results else "-")
+        legs.append(leg_result(h, res, hard, []))
+        print(f"trigger {h.label}: {summary}")
+    return legs
+
+
 def fake_agent():
     """Deterministic agent that follows the relay protocol literally; used by tests on every OS."""
     repo = pathlib.Path.cwd()
@@ -491,6 +553,29 @@ def fake_agent():
     print(f"done item {n}")
 
 
+def doctor(results, current):
+    """Latest saved result per (tool, scenario); 'rerun' when the tool on PATH now reports another version."""
+    latest = {}
+    stamp = lambda f: (re.findall(r"时间：([\d-]+ [\d:]+)", read(f))[:1] or [""])[0]
+    for f in sorted(results.glob("*.md"), key=lambda f: (stamp(f), f.name)):  # same-day reruns are named -2.md
+        text = read(f)
+        scen, ver = re.search(r"^# eval · ([\w-]+)", text, re.M), re.search(r"^- 版本：(.+)$", text, re.M)
+        for entry in (ver.group(1).split("；") if scen and ver else []):
+            label, _, tested = entry.partition(" ")
+            if label.split(":")[0] in current:
+                latest[(label.split(":")[0], scen.group(1))] = (tested.strip(), f.name)
+    stale = 0
+    for (name, scen), (tested, fname) in sorted(latest.items()):
+        ok = tested == current[name]
+        stale += not ok
+        print(f"{'ok' if ok else 'rerun':<7}{name:<9}{scen:<10}{fname}")
+        if not ok:
+            print(f"       tested {tested} · now {current[name]} · python3 scripts/eval.py {scen} {name}")
+    for name in sorted(set(current) - {n for n, _ in latest}):
+        print(f"{'none':<7}{name:<9}no saved result")
+    return 1 if stale else 0
+
+
 def main(argv):
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
@@ -503,18 +588,21 @@ def main(argv):
             found = shutil.which(p["argv"][0])
             print(f"{name:<9}{'on PATH' if found else 'missing':<9}{'unverified' if p.get('unverified') else ''}")
         return 0
-    args = dict(via="say", out=None, no_save=False, control=False, timeout=900)
+    if cmd == "doctor":
+        current = {n: Harness(n).version() for n, p in PRESETS.items() if n not in ("fake", "noop") and shutil.which(p["argv"][0])}
+        return doctor(ROOT / "evals/results", {n: v for n, v in current.items() if v not in ("-", "?")})
+    args = dict(via="say", out=None, no_save=False, control=False, timeout=900, repeat=1, jobs=4, skills=None, agents=None, cases=None)
     specs = []
     it = iter(rest)
     for a in it:
-        if a in ("--via", "--out", "--timeout"):
+        if a in ("--via", "--out", "--timeout", "--repeat", "--jobs", "--skills", "--agents", "--cases"):
             args[a[2:]] = next(it)
         elif a in ("--no-save", "--control"):
             args[a[2:].replace("-", "_")] = True
         else:
             specs.append(a)
-    args["timeout"] = int(args["timeout"])
-    if cmd not in ("entry", "skill", "relay", "claimed", "behavior", "practice") or not specs or args["via"] not in PROMPTS:
+    args.update({k: int(args[k]) for k in ("timeout", "repeat", "jobs")})
+    if cmd not in ("entry", "skill", "trigger", "relay", "claimed", "behavior", "practice") or not specs or args["via"] not in PROMPTS:
         print(__doc__)
         return 2
     harnesses = [Harness(s) for s in specs]
@@ -527,6 +615,9 @@ def main(argv):
         title, extra, repo, via = f"eval · {cmd}", "", None, "project"
     elif cmd == "skill":
         legs, title, extra, repo, via = scenario_skill(harnesses, args), "eval · skill", "", None, "user"
+    elif cmd == "trigger":
+        legs, title, extra, repo = scenario_trigger(harnesses, args), "eval · trigger", "", None
+        via = "agents" if args["agents"] else "user"
     elif cmd == "entry":
         legs = scenario_entry(harnesses, args["control"], args)
         via = "control" if args["control"] else "user"
