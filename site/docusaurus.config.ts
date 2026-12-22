@@ -46,7 +46,9 @@ const config: Config = {
       logo: { alt: "wade-ai", src: "img/logo.svg", srcDark: "img/logo-dark.svg" },
       items: [
         { type: "docSidebar", sidebarId: "docs", label: "文档", position: "left" },
+        { to: "/docs/QUICKSTART", label: "上手", position: "left" },
         { to: "/docs/ROADMAP", label: "路线图", position: "left" },
+        { to: "/docs/README.en", label: "English", position: "right" },
         { href: REPO, label: "GitHub", position: "right" },
       ],
     },
