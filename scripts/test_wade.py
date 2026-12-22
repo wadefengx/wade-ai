@@ -243,6 +243,13 @@ class Handoff(unittest.TestCase):
         out = self.cli("start")
         self.assertIn("todo  1 in progress, 1 open decisions", out)
         self.assertNotIn("secret question", out)
+        self.assertNotIn("warn", out)  # 40-char commit SHAs are not credentials
+        lines = text.splitlines()
+        lines.insert(3, f"- 已推送 {'a' * 40}，token ghp_{'b' * 36}")
+        self.board.write_text("\n".join(lines), encoding="utf-8")
+        out = self.cli("start")
+        self.assertIn("warn  board lines 4 look like credentials", out)
+        self.assertNotIn("ghp_", out)
 
     def test_legacy_and_competing_boards(self):
         legacy = self.repo.parent / "CONTEXT.md"
