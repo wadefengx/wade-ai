@@ -198,6 +198,10 @@ def start(args):
         busy = sum("进行中：" in row for row in section(text, "进度").splitlines())
         gates = len(re.findall(r"^- \[ \]", section(text, "待决定"), flags=re.M))
         print(f"todo  {busy} in progress, {gates} open decisions")
+        # Commit SHAs are long hex, so only token-shaped strings count here; line numbers only, never the text.
+        hits = [n for n, line in enumerate(text.splitlines(), 1) if CREDENTIAL.search(line)]
+        if hits:
+            print(f"warn  board lines {', '.join(map(str, hits))} look like credentials; move them out of the board")
     if expected and (expected.lower() != head or not clean):
         print(f"STOP  expected a clean checkout at {expected}")
         return 1
@@ -406,8 +410,9 @@ def check():
 # ponytail: keyword cues, not a classifier; the retro skill has the agent judge each hit. Add cues when one is missed.
 CUES = re.compile(r"不对|错了|不是我要|(我|之前|刚才|已经)说过|怎么又|为什么又|又(忘|错|没|犯|漏)|还是(不|没)|别再|不要再|"
                   r"没必要|太 ?AI|重来|撤回|\bwrong\b|\bagain\b|\bI (said|told)\b|\bnot what I\b", re.I)
+CREDENTIAL = re.compile(r"\b(gh[pousr]_|github_pat_|sk-|xox[bp]-)[\w-]{8,}|\b(AKIA|ASIA)[0-9A-Z]{16}\b|-----BEGIN [A-Z ]*PRIVATE KEY-----")
 SECRETS = [(re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+"), "<email>"),
-           (re.compile(r"\b(gh[pousr]_|github_pat_|sk-|xox[bp]-)[\w-]{8,}|\b(AKIA|ASIA)[0-9A-Z]{16}\b"), "<token>"),
+           (CREDENTIAL, "<token>"),
            # ponytail: base64 runs with '/' (AWS secret keys) are 40 chars; a long slash-only path may be over-redacted.
            (re.compile(r"(?<![\w/+])[A-Za-z0-9+/]{40,}=*"), "<secret>"),
            (re.compile(r"\b[A-Za-z0-9+_-]{32,}\b"), "<secret>")]

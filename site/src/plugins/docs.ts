@@ -5,7 +5,16 @@ export const REPO = "https://github.com/wadefengx/wade-ai";
 export const ROOT = path.resolve(__dirname, "../../..");
 
 // The site renders the repo's own Markdown in place; nothing is copied.
-const ROOT_FILES = ["README.md", "AGENTS.md", "ROADMAP.md", "ponytail.md", "CHANGELOG.md"];
+const ROOT_FILES = [
+  "README.md",
+  "AGENTS.md",
+  "ROADMAP.md",
+  "ponytail.md",
+  "CHANGELOG.md",
+  "QUICKSTART.md",
+  "SECURITY.md",
+  "README.en.md",
+];
 const DIRS = ["skills", "memory", "examples", "integrations", "templates"];
 export const INCLUDE = [...ROOT_FILES, ...DIRS.map((d) => `${d}/**/*.md`)];
 
