@@ -107,6 +107,12 @@ html[data-theme="dark"] {
   width: 100%;
   font-size: 14px;
 }
+@media (max-width: 768px) {
+  .markdown table {
+    display: block;
+    overflow-x: auto;
+  }
+}
 .markdown blockquote {
   border-left-color: var(--hairline-strong);
   color: var(--charcoal);

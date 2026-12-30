@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { translate } from "@docusaurus/Translate";
+import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import Link from "@docusaurus/Link";
 import Layout from "@theme/Layout";
 import Mermaid from "@theme/Mermaid";
@@ -8,45 +10,71 @@ import styles from "./index.module.css";
 const INSTALL =
   "git clone https://github.com/wadefengx/wade-ai.git ~/ai-kb/wade-ai && python3 ~/ai-kb/wade-ai/scripts/wade.py install";
 
-const PROMPT =
-  "开工前读 https://github.com/wadefengx/wade-ai/blob/main/AGENTS.md ，再按本项目的约定和本轮任务执行。用实际的验证结果说明交付状态。";
+const PROMPT = translate({
+  id: "home.prompt",
+  message:
+    "Read https://github.com/wadefengx/wade-ai/blob/main/en/AGENTS.md before you start. Follow this project’s instructions and my request. Tell me what you verified and what’s still untested.",
+});
 
-const FLOW = `flowchart LR
-  U["用户级指令文件"] -- 软链 --> A["AGENTS.md"]
-  A --> R(("Agent"))
-  S["skills/"] -. 用到时 .-> R
-  B[".ai/CONTEXT.md"] <-- 认领、写回 --> R
-  R --> G["git 提交"]`;
+const FLOW = translate({
+  id: "home.flow",
+  message:
+    'flowchart LR\n  U["User instructions"] -- symlink --> A["AGENTS.md"]\n  A --> R(("Agent"))\n  S["skills/"] -. on demand .-> R\n  B[".ai/CONTEXT.md"] <-- claim and update --> R\n  R --> G["Git commit"]',
+});
 
 const PARTS = [
   {
     title: "AGENTS.md",
-    body: "每次会话都加载的约定：哪些事直接做、哪些先问用户、验证到什么程度算交付。",
+    body: translate({
+      id: "home.rules",
+      message:
+        "Set boundaries for every session. Decide what an agent can do on its own, when to ask and how to verify the work.",
+    }),
     to: "/docs/AGENTS",
   },
   {
     title: "Skills",
-    body: "验证、调试、评审、接力、会话复盘等 9 个 skill，按描述自动加载，不占常驻上下文。也能作为插件装进 Copilot CLI、Codex 和 Claude Code。",
+    body: translate({
+      id: "home.skills",
+      message:
+        "Nine skills cover debugging, review, testing and more. Load them as needed or install the plugin for Codex, Copilot CLI or Claude Code.",
+    }),
     to: "/docs/skills/verify/SKILL",
   },
   {
-    title: "接力板",
-    body: "一个 .ai/CONTEXT.md 加 git。Codex 做一半，Copilot 接着做，换哪个 harness 都能接上。",
+    title: translate({ id: "home.boardTitle", message: "Relay board" }),
+    body: translate({
+      id: "home.board",
+      message:
+        "Start a task in Codex and finish it in Copilot. Git and a single .ai/CONTEXT.md file keep both agents up to date.",
+    }),
     to: "/docs/skills/handoff/SKILL",
   },
   {
-    title: "评估",
-    body: "在临时仓库里调用真实的 harness，检查它是不是真的照规则做，结果都存档。",
-    to: "/docs#评估",
+    title: translate({ id: "home.evalTitle", message: "Evaluations" }),
+    body: translate({
+      id: "home.eval",
+      message:
+        "Run real coding agents in disposable repositories. Check the files, commits and handoff notes they leave behind.",
+    }),
+    to: "/docs#evaluations",
+    zhTo: "/docs#评估",
   },
   {
     title: "SIM",
-    body: "改规则前写下预期，改完回填实测。规则怎么来的、有没有用，都查得到。",
+    body: translate({
+      id: "home.sim",
+      message: "See why a rule changed, what the author expected and what the tests showed.",
+    }),
     to: "/docs/memory/sim",
   },
   {
-    title: "路线图",
-    body: "想清楚但还没做的改进，任何 Agent 都可以认领接着做。",
+    title: translate({ id: "home.roadmapTitle", message: "Roadmap" }),
+    body: translate({
+      id: "home.roadmap",
+      message:
+        "Pick up a proposed improvement. Each entry explains the problem and how to tell when the work is done.",
+    }),
     to: "/docs/ROADMAP",
   },
 ];
@@ -61,30 +89,65 @@ function CopyPill({ text, label }: { text: string; label: string }) {
   return (
     <div className={styles.pill}>
       <code className={styles.pillText}>{text}</code>
-      <button type="button" className={styles.copy} onClick={copy} aria-label={label}>
-        {copied ? "已复制" : "复制"}
+      <button
+        type="button"
+        className={styles.copy}
+        onClick={copy}
+        aria-label={label}
+        aria-live="polite"
+      >
+        {copied
+          ? translate({ id: "home.copied", message: "Copied" })
+          : translate({ id: "home.copy", message: "Copy" })}
       </button>
     </div>
   );
 }
 
 export default function Home() {
+  const zh = useDocusaurusContext().i18n.currentLocale === "zh-Hans";
   return (
-    <Layout description="和 AI Agent 协作开发的约定：AGENTS.md、Agent Skills、接力板和真实 harness 评估。">
+    <Layout
+      description={translate({
+        id: "home.description",
+        message:
+          "Share coding instructions across tools, hand off tasks with Git and test how agents follow your rules.",
+      })}
+    >
       <main className={styles.page}>
         <section className={styles.hero}>
-          <h1>让 AI Agent 按约定开工、接力和交付</h1>
+          <h1>
+            {translate({
+              id: "home.title",
+              message: "Switch coding agents without losing your place",
+            })}
+          </h1>
           <p className={styles.lead}>
-            一份 AGENTS.md、9 个按需加载的 skill、一块接力板，以及一套用真实 harness
-            跑的评估。只依赖 Python 标准库和 Git。
+            {translate({
+              id: "home.lead",
+              message:
+                "Share one AGENTS.md, nine skills and a relay board across your tools. Test the rules with real agents. The core scripts need only Python and Git.",
+            })}
           </p>
-          <CopyPill text={INSTALL} label="复制安装命令" />
+          <CopyPill
+            text={INSTALL}
+            label={translate({ id: "home.install", message: "Copy install command" })}
+          />
           <p className={styles.hint}>
-            只要 skills？也可以<Link to="/docs#接入">作为插件安装</Link>。
+            {!zh && (
+              <>
+                The installer links the original Chinese rules.{" "}
+                <Link to="/docs/AGENTS">Read them in English</Link>.<br />
+              </>
+            )}
+            {translate({ id: "home.hint", message: "Just need the skills? " })}
+            <Link to={zh ? "/docs#接入" : "/docs#install-only-the-skills"}>
+              {translate({ id: "home.plugin", message: "Install the plugin" })}
+            </Link>
           </p>
           <div className={styles.actions}>
             <Link className={styles.primary} to="/docs">
-              读文档
+              {translate({ id: "home.read", message: "Read the docs" })}
             </Link>
             <Link className={styles.secondary} href="https://github.com/wadefengx/wade-ai">
               GitHub
@@ -94,13 +157,24 @@ export default function Home() {
 
         <section className={styles.split}>
           <div>
-            <h2>接手前先核对</h2>
+            <h2>{translate({ id: "home.start", message: "Check the workspace first" })}</h2>
             <p>
-              在代码目录运行 <code>wade.py start</code>
-              。它只读本地信息：工作树、分支、完整提交号、有没有改动，以及接力板上有几项在进行、几项等用户决定。
+              {translate({ id: "home.run", message: "In your project, run " })}
+              <code>wade.py start</code>
+              {translate({
+                id: "home.check",
+                message:
+                  ". It reads the local branch, full commit ID, working tree and relay board. You’ll see how many tasks are in progress and how many decisions are open.",
+              })}
             </p>
           </div>
-          <div className={styles.terminal} aria-label="wade.py start 的输出示例">
+          <div
+            className={styles.terminal}
+            aria-label={translate({
+              id: "home.output",
+              message: "Sample output from wade.py start",
+            })}
+          >
             <div className={styles.lights}>
               <span />
               <span />
@@ -115,10 +189,10 @@ export default function Home() {
         </section>
 
         <section className={styles.section}>
-          <h2>里面有什么</h2>
+          <h2>{translate({ id: "home.contents", message: "What’s included" })}</h2>
           <div className={styles.grid}>
             {PARTS.map((p) => (
-              <Link key={p.title} to={p.to} className={styles.card}>
+              <Link key={p.title} to={zh && p.zhTo ? p.zhTo : p.to} className={styles.card}>
                 <h3>{p.title}</h3>
                 <p>{p.body}</p>
               </Link>
@@ -127,14 +201,22 @@ export default function Home() {
         </section>
 
         <section className={styles.section}>
-          <h2>怎么生效</h2>
+          <h2>{translate({ id: "home.how", message: "How it works" })}</h2>
           <Mermaid value={FLOW} />
         </section>
 
         <section className={styles.dark}>
-          <h2>不装也能用</h2>
-          <p>一次性的任务，把这段直接发给 Agent：</p>
-          <CopyPill text={PROMPT} label="复制提示词" />
+          <h2>{translate({ id: "home.try", message: "Try it without installing" })}</h2>
+          <p>
+            {translate({
+              id: "home.instruction",
+              message: "For a one-off task, send your agent this prompt.",
+            })}
+          </p>
+          <CopyPill
+            text={PROMPT}
+            label={translate({ id: "home.copyPrompt", message: "Copy prompt" })}
+          />
         </section>
       </main>
     </Layout>

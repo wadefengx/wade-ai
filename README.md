@@ -1,8 +1,39 @@
 # wade-ai
 
+**English** · [简体中文](#简体中文) &nbsp; | &nbsp; [Documentation](https://wadefengx.github.io/wade-ai/) · [30-minute quick start](en/QUICKSTART.md) · [Full guide](en/README.md)
+
+Start a task in Codex and finish it in Copilot CLI or Claude Code. A short [AGENTS.md](en/AGENTS.md) sets the ground rules. A shared `.ai/CONTEXT.md` records who's working on what, which commit passed the tests and what still needs a decision.
+
+## Try a handoff
+
+From a local Git project, clone the toolkit and create a relay board. This example needs Python 3 and Git and leaves your global agent settings alone.
+
+```bash
+git clone https://github.com/wadefengx/wade-ai.git ~/ai-kb/wade-ai
+python3 ~/ai-kb/wade-ai/scripts/wade.py relay "Fix keyboard navigation"
+python3 ~/ai-kb/wade-ai/scripts/wade.py start
+```
+
+Ask your next agent to pick up the task.
+
+> Read .ai/CONTEXT.md and check the current branch and commit. Tell me what's done, what needs a decision and which task is free to take.
+
+| Next step | Read |
+| --- | --- |
+| Set up your coding tools or install just the nine skills | [Setup](en/README.md#setup) · [Harness reference](en/memory/harnesses.md) |
+| Track a bug and prove the fix | [Debugging](en/skills/debug/SKILL.md) · [Verification](en/skills/verify/SKILL.md) |
+| Switch agents or work across repositories | [Handoffs](en/skills/handoff/SKILL.md) · [Multi-repo example](en/examples/multi-repo-upgrade.md) |
+| Check how real agents follow the rules | [Evaluations](en/README.md#evaluations) · [Recorded results](evals/results/) |
+
+The [English edition](en/README.md) covers the rules, skills, templates and worked examples. The installer and plugins still use the original Chinese files. You can work with your agent in English.
+
+[MIT License](LICENSE) · [Security](en/SECURITY.md) · [Roadmap](en/ROADMAP.md) · [Changelog](en/CHANGELOG.md)
+
+## 简体中文
+
 一套和 AI Agent 协作开发的约定，最初是给我自己用的，任何人都可以拿去用。开新项目、换 Agent，或在几个 harness 之间接力时，Agent 读一遍 [AGENTS.md](AGENTS.md)，就知道怎么开工、哪些事可以直接推进、哪些要先问用户，以及验证到什么程度才算交付。
 
-在线阅读：<https://wadefengx.github.io/wade-ai/> · 第一次用看 [30 分钟上手](QUICKSTART.md) · [English](README.en.md)
+[在线阅读](https://wadefengx.github.io/wade-ai/zh-Hans/) · 第一次用看 [30 分钟上手](QUICKSTART.md) · [English](en/README.md)
 
 ```mermaid
 flowchart LR

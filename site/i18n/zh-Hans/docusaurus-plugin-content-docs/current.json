@@ -1,0 +1,65 @@
+{
+  "sidebar.docs.doc.Overview": {
+    "message": "介绍"
+  },
+  "sidebar.docs.doc.30-minute quick start": {
+    "message": "30 分钟上手"
+  },
+  "sidebar.docs.doc.Agent instructions": {
+    "message": "AGENTS.md 约定"
+  },
+  "sidebar.docs.doc.Verification and regression tests": {
+    "message": "验证与回归"
+  },
+  "sidebar.docs.doc.Debugging": {
+    "message": "调试"
+  },
+  "sidebar.docs.doc.Review and fixes": {
+    "message": "评审与修复"
+  },
+  "sidebar.docs.doc.Handoffs and delegation": {
+    "message": "接力与委派"
+  },
+  "sidebar.docs.doc.Complex tasks": {
+    "message": "复杂任务"
+  },
+  "sidebar.docs.doc.Changing requirements": {
+    "message": "需求变更"
+  },
+  "sidebar.docs.doc.Multi-repo upgrades": {
+    "message": "多仓库升级"
+  },
+  "sidebar.docs.doc.Improving rules with SIM": {
+    "message": "SIM 自我改进"
+  },
+  "sidebar.docs.doc.Session retrospectives": {
+    "message": "会话复盘"
+  },
+  "sidebar.docs.category.Reference": {
+    "message": "参考"
+  },
+  "sidebar.docs.doc.Harness reference": {
+    "message": "Harness 速查"
+  },
+  "sidebar.docs.doc.SIM records": {
+    "message": "SIM 记录"
+  },
+  "sidebar.docs.doc.Ponytail principles": {
+    "message": "Ponytail 取舍"
+  },
+  "sidebar.docs.category.Examples": {
+    "message": "案例"
+  },
+  "sidebar.docs.category.Integrations": {
+    "message": "集成"
+  },
+  "sidebar.docs.doc.Security": {
+    "message": "安全"
+  },
+  "sidebar.docs.doc.Roadmap": {
+    "message": "路线图"
+  },
+  "sidebar.docs.doc.Changelog": {
+    "message": "变更记录"
+  }
+}

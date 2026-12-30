@@ -1,0 +1,89 @@
+{
+  "home.prompt": {
+    "message": "开工前读 https://github.com/wadefengx/wade-ai/blob/main/AGENTS.md ，再按本项目的约定和本轮任务执行。用实际的验证结果说明交付状态。"
+  },
+  "home.flow": {
+    "message": "flowchart LR\n  U[\"用户级指令文件\"] -- 软链 --> A[\"AGENTS.md\"]\n  A --> R((\"Agent\"))\n  S[\"skills/\"] -. 用到时 .-> R\n  B[\".ai/CONTEXT.md\"] <-- 认领、写回 --> R\n  R --> G[\"git 提交\"]"
+  },
+  "home.rules": {
+    "message": "每次会话都加载的约定：哪些事直接做、哪些先问用户、验证到什么程度算交付。"
+  },
+  "home.skills": {
+    "message": "验证、调试、评审、接力、会话复盘等 9 个 skill，按描述自动加载，不占常驻上下文。也能作为插件装进 Copilot CLI、Codex 和 Claude Code。"
+  },
+  "home.boardTitle": {
+    "message": "接力板"
+  },
+  "home.board": {
+    "message": "一个 .ai/CONTEXT.md 加 git。Codex 做一半，Copilot 接着做，换哪个 harness 都能接上。"
+  },
+  "home.evalTitle": {
+    "message": "评估"
+  },
+  "home.eval": {
+    "message": "在临时仓库里调用真实的 harness，检查它是不是真的照规则做，结果都存档。"
+  },
+  "home.sim": {
+    "message": "改规则前写下预期，改完回填实测。规则怎么来的、有没有用，都查得到。"
+  },
+  "home.roadmapTitle": {
+    "message": "路线图"
+  },
+  "home.roadmap": {
+    "message": "想清楚但还没做的改进，任何 Agent 都可以认领接着做。"
+  },
+  "home.copied": {
+    "message": "已复制"
+  },
+  "home.copy": {
+    "message": "复制"
+  },
+  "home.description": {
+    "message": "和 AI Agent 协作开发的约定：AGENTS.md、Agent Skills、接力板和真实 harness 评估。"
+  },
+  "home.install": {
+    "message": "复制安装命令"
+  },
+  "home.output": {
+    "message": "wade.py start 的输出示例"
+  },
+  "home.copyPrompt": {
+    "message": "复制提示词"
+  },
+  "home.title": {
+    "message": "让 AI Agent 按约定开工、接力和交付"
+  },
+  "home.lead": {
+    "message": "一份 AGENTS.md、9 个按需加载的 skill、一块接力板，以及一套用真实 harness 跑的评估。只依赖 Python 标准库和 Git。"
+  },
+  "home.hint": {
+    "message": "只要 skills？也可以"
+  },
+  "home.plugin": {
+    "message": "作为插件安装"
+  },
+  "home.read": {
+    "message": "读文档"
+  },
+  "home.start": {
+    "message": "接手前先核对"
+  },
+  "home.run": {
+    "message": "在代码目录运行 "
+  },
+  "home.check": {
+    "message": "。它只读本地信息：工作树、分支、完整提交号、有没有改动，以及接力板上有几项在进行、几项等用户决定。"
+  },
+  "home.contents": {
+    "message": "里面有什么"
+  },
+  "home.how": {
+    "message": "怎么生效"
+  },
+  "home.try": {
+    "message": "不装也能用"
+  },
+  "home.instruction": {
+    "message": "一次性的任务，把这段直接发给 Agent："
+  }
+}

@@ -24,7 +24,7 @@
 .hint {
   margin: 12px 0 0;
   font-size: 14px;
-  color: var(--mute);
+  color: var(--body);
 }
 .hint a {
   color: var(--ink);
